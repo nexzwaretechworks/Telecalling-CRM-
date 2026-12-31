@@ -86,7 +86,9 @@ test.describe('administrator', () => {
   });
   test('changes a setting and finds it in the audit log', async ({ page }) => {
     await page.goto('/settings?tab=followUp'); await settle(page); await page.getByRole('button', { name: /Follow-ups?/ }).first().click().catch(() => {}); const i = page.locator('main input[type=number], main input[inputmode=numeric]').first(); const old = await i.inputValue(); await i.fill('20'); await page.getByRole('button', { name: 'Save changes' }).click(); await expect(page.getByText(/saved/i).first()).toBeVisible(); await i.fill(old); await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.goto('/audit-logs'); await settle(page); await expect(page.getByRole('row').nth(1)).toContainText(/settings/i);
+    // Other browsers run tests at the same time and also write audit entries, so look among the newest few rows.
+    await page.goto('/audit-logs'); await settle(page); await expect(page.locator('tbody tr').filter({ hasText: /settings/i }).first()).toBeVisible();
+    expect(await page.locator('tbody tr').evaluateAll((rows) => rows.slice(0, 6).some((r) => /settings/i.test(r.textContent ?? '')))).toBe(true);
   });
   test('switches to dark and back', async ({ page }) => {
     await page.goto('/overview'); await settle(page); const flip = async (n: string) => { await page.getByRole('button', { name: /Account menu/ }).click(); await page.getByRole('menuitem', { name: n }).click(); await page.keyboard.press('Escape'); }; await flip('Dark theme'); await expect(page.locator('html')).toHaveClass(/dark/); await flip('Light theme'); await expect(page.locator('html')).not.toHaveClass(/dark/);

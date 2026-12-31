@@ -1,0 +1,13 @@
+/* Sign-in page only. Fonts are self-hosted (no request to Google). Tamil glyphs download only when Tamil text appears. */
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/noto-sans-tamil';
+
+.nx-login { font-family: 'Plus Jakarta Sans Variable', 'Noto Sans Tamil Variable', ui-sans-serif, system-ui, sans-serif; }
+
+@keyframes nx-login-fade { from { opacity: 0; } }
+@keyframes nx-login-rise { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-login-fade { animation: nx-login-fade 0.5s ease-out both; }
+  .nx-login-rise { animation: nx-login-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
+}

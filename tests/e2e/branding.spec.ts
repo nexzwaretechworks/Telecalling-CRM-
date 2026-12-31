@@ -24,6 +24,26 @@ test.describe('branding before sign-in', () => {
     for (const i of m.icons) expect((await request.get(i.src)).ok()).toBe(true);
     await noBrokenImages(page); expect(problems).toEqual([]);
   });
+
+  for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1366, 768], [1440, 900], [1920, 1080]] as const) test(`sign-in page fits a ${w}x${h} screen`, async ({ page }) => {
+    const problems = watch(page); await page.setViewportSize({ width: w, height: h }); await page.goto('/login'); await settle(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+    // The background never covers the form: the button in the middle of the card receives the click point.
+    const box = (await page.getByRole('button', { name: 'Sign In', exact: true }).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(w);
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('button')?.textContent, [box.x + box.width / 2, box.y + box.height / 2])).toBe('Sign In');
+    await expect(page.getByRole('link', { name: 'Contact Support' })).toBeVisible();
+    await noBrokenImages(page); expect(problems).toEqual([]);
+  });
+
+  test('sign-in background stays still for reduced motion', async ({ page }) => {
+    const problems = watch(page); await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/login'); await settle(page); await page.waitForTimeout(1500);
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
+    expect(await page.locator('picture img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    expect(problems).toEqual([]);
+  });
 });
 
 test.describe('branding inside the app', () => {

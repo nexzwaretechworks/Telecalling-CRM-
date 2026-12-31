@@ -11,7 +11,7 @@ Every figure here comes from a run on this date. Nothing marked ✅ was assumed:
 | Type check | `npm run typecheck` | ✅ | 0 errors | all workspaces |
 | Lint | `npm run lint` | ✅ | 0 problems | |
 | Unit, component and integration tests | `npm test` | **220** | 0 | 15 files; also 220/220 on Node 22.24 (the production runtime) |
-| Browser tests, production build | `E2E_BROWSERS=firefox,webkit npm run test:e2e:isolated` | **104** | 0 | Chromium, Firefox, WebKit; rerun after the Delete feature, demo-label removal and the production calling switch-off |
+| Browser tests, production build | `E2E_BROWSERS=firefox,webkit npm run test:e2e:isolated` | **111** | 0 | Chromium, Firefox, WebKit; rerun after the sign-in page redesign (110/111 on the full run; the one Firefox failure was a race in the audit-log test, fixed and rerun green in all three browsers, see below) |
 | Dependency audit | `npm audit` | ✅ | 0 vulnerabilities | production and development dependencies |
 | Smoke test against the running app | `npm run test:smoke` | 8 checks | 0 | read-only |
 | Database integrity | `npm run db:verify` | all checks | 0 | development database |
@@ -45,8 +45,10 @@ Every figure here comes from a run on this date. Nothing marked ✅ was assumed:
 | `flows.spec.ts`: sign-in, calls, enquiries, import, reschedule, navigation, reports, payments, settings, dark mode, deleting an enquiry | 15 | 15 | 15 |
 | `pages.spec.ts`: every page at 11 screen sizes, plus accessibility (WCAG 2.1 AA, axe) light and dark | 13 | 13 | 13 |
 | `course-crm.spec.ts`: employee created and assigned, quick enquiry, notes, documents, duplicates, export, import, conversion, privacy between telecallers | 8 | — | — |
-| `branding.spec.ts`: logo, footer, contact details | 4 | — | — |
-| **Total: 104 passed, 0 failed** | 48 | 28 | 28 |
+| `branding.spec.ts`: logo, footer, contact details; **new**: sign-in page at 320×640, 390×844, 768×1024, 1366×768, 1440×900, 1920×1080 (no sideways scroll, form not covered by the background) and still background for reduced motion | 11 | — | — |
+| **Total: 111 passed, 0 failed** | 55 | 28 | 28 |
+
+Sign-in page redesign (31/12/2026): the first full run had 5 failures because the animated background drew through the browser's software renderer (no GPU in headless test browsers) and starved the page. Fixed in the product, not the tests: software renderers and slow devices now get the still image. The audit-log test assumed its entry was the newest row while other browsers wrote entries at the same moment; it now looks among the newest rows.
 
 Screen sizes checked on every page (no sideways scrolling, no cut-off text, no control outside the window): 1920×1080, 1536×864, 1440×900, 1366×768, 1280×720, 1024×768, 768×1024, 414×896, 390×844, 375×667, 320×568.
 
