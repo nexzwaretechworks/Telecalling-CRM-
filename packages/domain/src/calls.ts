@@ -43,8 +43,13 @@ export async function checkEligibility(ctx: Ctx, lead: Prisma.LeadGetPayload<{ i
   return warnings;
 }
 
+/** In production the demo telephony provider must not invent calls, recordings or call statistics. */
+export const callingConnected = (ctx: Ctx) => !(ctx.deps.telephony.isSimulated && ctx.deps.env.NODE_ENV === 'production');
+const NOT_CONNECTED = 'Calling from the CRM is not connected yet. Dial the number from your phone, then record the outcome on the follow-up.';
+
 export async function start(ctx: Ctx, input: z.output<typeof startCallInput>) {
   need(ctx, 'calls.make');
+  if (!callingConnected(ctx)) throw conflict(NOT_CONNECTED);
   const provider = ctx.deps.telephony;
   const again = await ctx.db.callLog.findFirst({ where: { idempotencyKey: input.idempotencyKey, userId: ctx.user.id! } });
   if (again) return { id: again.id, warnings: [] as string[] };
@@ -171,7 +176,7 @@ async function ringIn(c: Ctx, userId: string, leadId: string | null, phone: stri
 }
 export async function simulateIncoming(ctx: Ctx, leadId?: string) {
   need(ctx, 'calls.make');
-  if (!ctx.deps.telephony.isSimulated) throw conflict('Simulated calls are available only in demo mode.');
+  if (!ctx.deps.telephony.isSimulated || !callingConnected(ctx)) throw conflict('Simulated calls are available only in demo mode.');
   if (await openCall(ctx)) throw conflict('Finish your current call first.');
   const lead = leadId ? await getLead(ctx, leadId) : await ctx.db.lead.findFirst({ where: { assignedToId: ctx.user.id, archivedAt: null, status: { in: ['NEW', 'CONTACTED', 'INTERESTED'] } }, orderBy: { updatedAt: 'asc' } });
   if (!lead) throw invalid('You have no enquiries that could call in.');

@@ -37,7 +37,7 @@ free_k=$(df -Pk "$probe" | awk 'NR==2 {print $4}'); size_k=$(df -Pk "$probe" | a
 if [ "$free_k" -ge 20971520 ]; then ok "$(gb "$free_k") GB free on the disk for $DATA_DIR ($used_pct% used of $(gb "$size_k") GB)"
 elif [ "$free_k" -ge 10485760 ]; then w "$(gb "$free_k") GB free for $DATA_DIR: enough to start, plan recording retention carefully"
 else f "$(gb "$free_k") GB free for $DATA_DIR: at least 10 GB needed"; fi
-[ "$used_pct" -lt 70 ] || w "the disk is already $used_pct% used; the CRM will warn admins at 70/85/95%"
+[ "$used_pct" -lt 70 ] || w "the disk is already $used_pct% used; the CRM will warn admins at 70/80/90%"
 if have docker; then
   droot=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker); dprobe=$droot; while [ ! -d "$dprobe" ]; do dprobe=$(dirname "$dprobe"); done
   dfree=$(df -Pk "$dprobe" | awk 'NR==2 {print $4}')
@@ -72,6 +72,8 @@ else
   sec=$(envget SESSION_SECRET); [ "${#sec}" -ge 32 ] && ! printf '%s' "$sec" | grep -q 'change-me' && ok "SESSION_SECRET set (${#sec} characters)" || f "SESSION_SECRET must be 32+ random characters (openssl rand -base64 48)"
   for k in POSTGRES_PASSWORD REDIS_PASSWORD; do v=$(envget "$k"); if [ "${#v}" -lt 24 ]; then f "$k must be 24+ characters (openssl rand -hex 24)"; elif printf '%s' "$v" | grep -q '[^A-Za-z0-9]'; then f "$k: use letters and digits only (it goes into a connection address)"; else ok "$k set"; fi; done
   [ "$(envget DEMO_LOGIN)" = true ] && f "DEMO_LOGIN must be false in production" || ok "demo sign-in off"
+  [ "$(envget TELEPHONY_PROVIDER)" = exotel ] && ok "calling through Exotel" || w "no telephony provider: calling from the CRM is switched off; staff dial from their phones (add Exotel later)"
+  [ "$(envget MESSAGING_LIVE)" = true ] && ok "WhatsApp/Telegram sending is live" || ok "WhatsApp/Telegram in sandbox: nothing is sent to customers"
   case $EDGE_MODE in standalone) case $(envget LETSENCRYPT_EMAIL) in *@*.*) ok "LETSENCRYPT_EMAIL set";; *) f "LETSENCRYPT_EMAIL must be an email address (certificate expiry warnings go there)";; esac;; behind-proxy) ok "behind-proxy: HTTPS is handled by the existing web server";; *) f "EDGE_MODE must be standalone or behind-proxy";; esac
   [ -n "$(envget VAPID_PUBLIC_KEY)" ] && [ -n "$(envget VAPID_PRIVATE_KEY)" ] && ok "push notification keys set" || w "VAPID keys empty: push notifications will be off (npx web-push generate-vapid-keys)"
   [ "$(envget TELEPHONY_PROVIDER)" = exotel ] && ok "telephony: Exotel" || w "telephony is simulated (DEMO MODE) until TELEPHONY_PROVIDER=exotel"

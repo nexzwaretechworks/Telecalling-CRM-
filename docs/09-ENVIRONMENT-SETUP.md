@@ -18,7 +18,7 @@ Already set up on this PC: Node.js, PostgreSQL 18 as a Windows service, and port
 copy .env.example .env        # then set SESSION_SECRET to 32+ random characters
 npm install
 npm run db:migrate
-npm run create-admin          # with ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME set; or npm run db:seed for demo data
+npm run create-admin          # with ADMIN_EMAIL and ADMIN_NAME set; asks for the password; or npm run db:seed for demo data
 npm run dev                   # http://localhost:3000
 ```
 
@@ -49,9 +49,8 @@ Check a settings file without starting anything: `NODE_ENV=production node scrip
 ```
 cd /opt/nexzware-crm
 sudo docker compose --env-file .env.production -f docker-compose.prod.yml -f infrastructure/compose/standalone.yml \
-  run --rm -e ADMIN_EMAIL=you@yourcompany.com -e ADMIN_NAME="Your Name" -e ADMIN_PASSWORD='a long password' \
+  run --rm -it -e ADMIN_EMAIL=you@yourcompany.com -e ADMIN_NAME="Your Name" \
   api node packages/domain/dist/seed/create-admin.js
-history -c
 ```
 
 (Use `infrastructure/compose/behind-proxy.yml` instead of `standalone.yml` if the VPS already runs Nginx for other sites: [VPS_DEPLOYMENT.md, section 4](VPS_DEPLOYMENT.md#4-choose-how-the-crm-reaches-the-internet).)

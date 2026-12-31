@@ -6,7 +6,7 @@ Telecalling CRM · production readiness review · 31 December 2026
 
 | Item | Finding |
 |---|---|
-| Version control | **The project folder is not a Git repository.** There is no commit history, no remote and no record of who changed what. `.gitignore` is ready. This is a launch blocker (see [15-PRODUCTION-LAUNCH-CHECKLIST.md](15-PRODUCTION-LAUNCH-CHECKLIST.md)). |
+| Version control | At the start of the review the folder was not a Git repository. **Resolved 31/12/2026:** local repository created, first commit `32bc519`; no remote. |
 | Machine | Windows 11, Node.js 26.15, PostgreSQL 18.6 (native service), Redis 5.0.14 (portable build), 12 CPU cores, 31 GB RAM. No Docker. |
 | Connected database | `nexzware_crm` on `localhost:5432`: the **local development database**. No production database exists or is reachable from this machine. Nothing has been deployed to the VPS. |
 | Running services | The developer's own API and web servers on ports 4000 and 3000. All tests ran on separate copies (ports 3100, 4100, 4200 and throwaway databases), so the running copy was not disturbed. |

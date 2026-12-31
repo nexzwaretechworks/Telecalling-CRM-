@@ -97,7 +97,7 @@ export async function me(ctx: Ctx) {
   return {
     user: { id: u.id, name: u.name, email: u.email, phone: u.phone, role: ctx.user.role, roleName: ctx.user.roleName, theme: u.theme, soundAlerts: u.soundAlerts, pushDetails: u.pushDetails, timezone: u.timezone, mfaEnabled: u.mfaEnabled, team: u.teamMember?.team.name ?? null, status: u.employee?.status ?? 'OFFLINE', serviceIds: u.employee?.serviceIds ?? [] },
     permissions: [...ctx.user.permissions], modulesOff: ctx.user.modulesOff, organization: { name: org.name, timezone: org.timezone, currency: org.currency }, brand: (({ gstin: _g, ...b }) => b)(brandFrom(org, ctx.settings)), unread,
-    telephony: { provider: t.name, isSimulated: t.isSimulated, capabilities: t.capabilities }, followUp: ctx.settings.followUp, enquiry: ctx.settings.enquiry, ai: { provider: ctx.deps.ai?.name ?? null, isExternal: ctx.deps.ai?.isExternal ?? false, canTranscribe: ctx.deps.ai?.canTranscribe ?? false },
+    telephony: { provider: t.name, isSimulated: t.isSimulated, connected: !(t.isSimulated && ctx.deps.env.NODE_ENV === 'production'), capabilities: t.capabilities }, followUp: ctx.settings.followUp, enquiry: ctx.settings.enquiry, ai: { provider: ctx.deps.ai?.name ?? null, isExternal: ctx.deps.ai?.isExternal ?? false, canTranscribe: ctx.deps.ai?.canTranscribe ?? false },
     messagingLive: ctx.deps.env.MESSAGING_LIVE, vapidPublicKey: ctx.deps.env.VAPID_PUBLIC_KEY ?? null,
   };
 }

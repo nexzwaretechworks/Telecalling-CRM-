@@ -53,6 +53,10 @@ const schema = z.object({
   if (env.NODE_ENV === 'production') {
     if (env.DEMO_LOGIN) ctx.addIssue({ code: 'custom', path: ['DEMO_LOGIN'], message: 'DEMO_LOGIN must be false in production' });
     if (env.SESSION_SECRET.startsWith('change-me')) ctx.addIssue({ code: 'custom', path: ['SESSION_SECRET'], message: 'Set a unique SESSION_SECRET in production' });
+    // Values copied unchanged from .env.production.example must never reach a live server.
+    for (const [k, v] of Object.entries(env)) if (typeof v === 'string' && /CHANGE_ME/i.test(v)) ctx.addIssue({ code: 'custom', path: [k], message: `${k} still holds the CHANGE_ME placeholder` });
+    const local = (u: string) => ['localhost', '127.0.0.1'].includes(new URL(u).hostname);
+    if (!env.APP_URL.startsWith('https://') && !local(env.APP_URL)) ctx.addIssue({ code: 'custom', path: ['APP_URL'], message: 'APP_URL must start with https:// in production (sign-in cookies are sent only over HTTPS)' });
   }
 });
 

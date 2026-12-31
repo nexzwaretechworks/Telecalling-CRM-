@@ -10,8 +10,8 @@ Every figure here comes from a run on this date. Nothing marked ✅ was assumed:
 |---|---|--:|--:|---|
 | Type check | `npm run typecheck` | ✅ | 0 errors | all workspaces |
 | Lint | `npm run lint` | ✅ | 0 problems | |
-| Unit, component and integration tests | `npm test` | **212** | 0 | 14 files |
-| Browser tests, production build | `E2E_BROWSERS=firefox,webkit npm run test:e2e:isolated` | **104** | 0 | Chromium, Firefox, WebKit; rerun after the Delete feature and demo-label removal |
+| Unit, component and integration tests | `npm test` | **220** | 0 | 15 files; also 220/220 on Node 22.24 (the production runtime) |
+| Browser tests, production build | `E2E_BROWSERS=firefox,webkit npm run test:e2e:isolated` | **104** | 0 | Chromium, Firefox, WebKit; rerun after the Delete feature, demo-label removal and the production calling switch-off |
 | Dependency audit | `npm audit` | ✅ | 0 vulnerabilities | production and development dependencies |
 | Smoke test against the running app | `npm run test:smoke` | 8 checks | 0 | read-only |
 | Database integrity | `npm run db:verify` | all checks | 0 | development database |
@@ -27,14 +27,15 @@ Every figure here comes from a run on this date. Nothing marked ✅ was assumed:
 | `tests/integration/enquiry.test.ts` | quick enquiry, duplicates, follow-up completion, reminder timeline, admissions, notes, documents, import, password reset, dashboard, hand-over | 22 / 22 |
 | `tests/integration/leads.test.ts` | duplicates, assignment races, editing, export, snooze, catch-up after downtime, website form, erasure | 20 / 20 |
 | `tests/integration/sales.test.ts` | pipeline rules, money and document numbering, PDFs, payments, reports, quality, support, messages, attendance, AI assistant | 19 / 19 |
-| `tests/integration/launch.test.ts` | **new**: empty database, employee lifecycle, every follow-up category, India midnight, notifications, rejected/lost/cancelled sales, no caching of API answers | 19 / 19 |
+| `tests/integration/launch.test.ts` | **new**: empty database, employee lifecycle, every follow-up category, India midnight, notifications, rejected/lost/cancelled sales, no caching of API answers, deleting enquiries, calling switched off in production | 24 / 24 |
 | `tests/integration/alerts.test.ts` | module switches, alerts, working hours, leave, daily report, exports | 14 / 14 |
 | `tests/integration/calls.test.ts` | call states, do-not-call, calling hours, outcomes, Exotel webhooks | 14 / 14 |
 | `tests/integration/universal.test.ts` | enquiry types, custom fields, duplicates and sources, dashboard | 9 / 9 |
 | `tests/integration/branding.test.ts` | product name, company details, footer | 8 / 8 |
 | `tests/integration/storage.test.ts` | recordings, retention, **no deletion without approval** | 6 / 6 |
 | `tests/integration/workflow.test.ts` | one 29-step journey: Excel import → calls → follow-ups → quotation → payment → won customer | 1 / 1 |
-| **Total** | | **208 / 208** |
+| `tests/unit/config.test.ts` | **new**: production settings refuse demo sign-in, weak or example secrets, CHANGE_ME placeholders, plain http | 7 / 7 |
+| **Total** | | **220 / 220** |
 
 ### Browser tests
 

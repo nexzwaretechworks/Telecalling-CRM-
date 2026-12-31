@@ -100,6 +100,12 @@ async function verify() {
   { if (late) say(`  info  ${late} reminder(s) are more than an hour past due: the worker is probably not running`); else ok('no reminder is waiting more than an hour'); }
   const fu = (await c.query(`SELECT count(*)::int AS n FROM follow_ups f JOIN leads l ON l.id = f.lead_id WHERE f.status IN ('PENDING','OVERDUE') AND (l.archived_at IS NOT NULL OR l.merged_into_id IS NOT NULL)`)).rows[0].n;
   { if (fu) say(`  info  ${fu} open follow-up(s) belong to archived or merged enquiries`); else ok('no open follow-ups on archived or merged enquiries'); }
+  // Demo data in a live database is a launch blocker; on a development database it is only reported.
+  const demo = { users: await c.query(`SELECT count(*)::int AS n FROM users WHERE ${MARKERS.seedUsers}`), leads: await c.query(`SELECT count(*)::int AS n FROM leads WHERE ${MARKERS.seedLeads}`), calls: await c.query(`SELECT count(*)::int AS n FROM call_logs WHERE ${MARKERS.simulatedCalls}`) };
+  const [du, dl, dc] = [demo.users, demo.leads, demo.calls].map((r) => r.rows[0].n);
+  if (!(du + dl + dc)) ok('no demo accounts, demo enquiries or simulated calls');
+  else if (production) bad(`demo data present: ${du} demo account(s), ${dl} demo enquiry(ies), ${dc} simulated call(s). Run: node scripts/db-tools.mjs cleanup`);
+  else say(`  info  demo data present (${du} accounts, ${dl} enquiries, ${dc} simulated calls): fine for development, never in production`);
   const t = await fingerprint(c);
   say(`  info  ${Object.values(t).reduce((s, n) => s + n, 0)} rows in ${Object.keys(t).length} tables; leads ${t.leads ?? 0}, customers ${t.customers ?? 0}, follow-ups ${t.follow_ups ?? 0}, users ${t.users ?? 0}`);
   await c.end();

@@ -1,12 +1,12 @@
 'use client';
-import { Button, cn, Input, Menu, MenuItem, MenuLabel, Popover, Skeleton } from '@nexzware/ui';
+import { Button, buttonClass, cn, Input, Menu, MenuItem, MenuLabel, Popover, Skeleton } from '@nexzware/ui';
 import { normalizePhone } from '@nexzware/shared';
 import { ChevronDown, Delete, Grid3x3, Mic, MicOff, Pause, Phone, PhoneCall, PhoneIncoming, PhoneOff, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api, useAct, useCan, useMe } from '@/lib/api';
 import { useCallSeconds, useControl, useDesk, useStartCall, type Scenario } from '@/lib/desk';
-import { formatDuration } from '@/lib/format';
+import { dialable, formatDuration, isMasked } from '@/lib/format';
 import type { ActiveCall, CallRow, DeskLead, LeadPage } from '@/lib/types';
 import { callStateLabel, TransferButton, Wave } from '../call-ui';
 import { LeadFormDialog } from '../lead-ui';
@@ -14,7 +14,7 @@ import { LeadFormDialog } from '../lead-ui';
 const REASONS: Record<string, string> = { 'no-answer': 'No answer', busy: 'The line was busy', network: 'Network problem', cancelled: 'You cancelled the call', declined: 'You declined the call' };
 const SCENARIOS: [Scenario, string][] = [['answer', 'Customer answers'], ['no_answer', 'No answer'], ['busy', 'Line is busy'], ['fail', 'Network failure']];
 export function CallCard({ empty, lead, call, skew, lastCall, onPick }: { empty?: boolean; lead: DeskLead | null; call: ActiveCall | null; skew: number; lastCall: CallRow | null; onPick: (id: string) => void }) {
-  const { data: me } = useMe(), ctl = useControl(), start = useStartCall(), sec = useCallSeconds(call, skew), cap = me?.telephony.capabilities, demo = !!me?.telephony.isSimulated;
+  const { data: me } = useMe(), ctl = useControl(), start = useStartCall(), sec = useCallSeconds(call, skew), cap = me?.telephony.capabilities, connected = me?.telephony.connected !== false, demo = connected && !!me?.telephony.isSimulated;
   const scenario = useDesk((s) => s.scenario), setScenario = useDesk((s) => s.setScenario);
   const incoming = useAct(() => api('calls/simulate-incoming', { body: { leadId: lead?.id } }), { refresh: ['calls'] });
   const state = call?.state ?? null, talking = state === 'CONNECTED' || state === 'ON_HOLD', wrap = state === 'AFTER_CALL_WORK';
@@ -26,7 +26,7 @@ export function CallCard({ empty, lead, call, skew, lastCall, onPick }: { empty?
     const key = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
       const k = e.code;
-      if (k === 'KeyC' && canCall) { e.preventDefault(); start.mutate({ leadId: lead!.id }); }
+      if (k === 'KeyC' && canCall && connected) { e.preventDefault(); start.mutate({ leadId: lead!.id }); }
       if (!call) return;
       if (k === 'KeyM' && state === 'CONNECTED' && cap?.mute) { e.preventDefault(); act(call.muted ? 'unmute' : 'mute'); }
       if (k === 'KeyH' && talking && cap?.hold) { e.preventDefault(); act(state === 'ON_HOLD' ? 'resume' : 'hold'); }
@@ -60,8 +60,8 @@ export function CallCard({ empty, lead, call, skew, lastCall, onPick }: { empty?
           <Button variant="danger" className={cn(btn, 'font-semibold')} disabled={!cap?.hangup || ctl.isPending} title={cap?.hangup ? 'Alt+E' : cap?.note} onClick={() => act('end')}><Phone className="size-[18px] rotate-[135deg] fill-current" strokeWidth={1} />End call</Button>
         </> : call && !wrap ? <Button variant="danger" className="h-12 flex-1" disabled={!cap?.hangup || ctl.isPending} title={cap?.hangup ? 'Alt+E' : cap?.note} onClick={() => act(call.direction === 'INBOUND' ? 'decline' : 'end')}><PhoneOff className="size-[18px]" />{call.direction === 'INBOUND' ? 'Decline' : 'Cancel call'}</Button>
           : <>
-            <Button className="h-12 flex-[2] basis-40 bg-[#15803d] text-[15px] font-semibold hover:bg-[#166534]" disabled={!canCall} loading={start.isPending} title="Alt+C" onClick={() => start.mutate({ leadId: lead!.id })}><PhoneCall className="size-[18px]" />{lastCall ? 'Call again' : 'Start call'}</Button>
-            <DialPad onPick={onPick} />
+            {!connected ? (lead && !lead.doNotCall && !lead.phoneInvalid && lead.phone && !isMasked(lead.phone) ? <a href={`tel:+${dialable(lead.phone)}`} className={cn(buttonClass({}), 'h-12 flex-[2] basis-40 bg-[#15803d] text-[15px] font-semibold text-white hover:bg-[#166534]')} title="Calling from the CRM is not connected yet. This opens your phone's dialler."><PhoneCall className="size-[18px]" />Dial on your phone</a> : <p className="flex-[2] basis-40 self-center text-[13px] text-white/80">Calling from the CRM is not connected yet.</p>) : <Button className="h-12 flex-[2] basis-40 bg-[#15803d] text-[15px] font-semibold hover:bg-[#166534]" disabled={!canCall} loading={start.isPending} title="Alt+C" onClick={() => start.mutate({ leadId: lead!.id })}><PhoneCall className="size-[18px]" />{lastCall ? 'Call again' : 'Start call'}</Button>}
+            {connected && <DialPad onPick={onPick} />}
             {demo && <Menu align="end" trigger={<Button variant="glass" className="h-12 px-3 text-[13px]" aria-label="Demo call options">Demo<ChevronDown className="size-4" /></Button>}><MenuLabel>What the simulated customer does</MenuLabel>{SCENARIOS.map(([k, t]) => <MenuItem key={k} onSelect={() => setScenario(k)}><span className={cn('size-2 rounded-full', scenario === k ? 'bg-brand' : 'bg-line-strong')} />{t}</MenuItem>)}<MenuLabel>Incoming</MenuLabel><MenuItem disabled={!!call} onSelect={() => incoming.mutate()}><PhoneIncoming />Simulate an incoming call</MenuItem></Menu>}
           </>}
       </div>

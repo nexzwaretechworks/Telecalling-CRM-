@@ -1,5 +1,7 @@
 # 15 · Production launch checklist
 
+Exact commands for each server step: [16-HOSTINGER-BEGINNER-GUIDE.md](16-HOSTINGER-BEGINNER-GUIDE.md). Evidence and decision: [17-GO-NO-GO-REPORT.md](17-GO-NO-GO-REPORT.md).
+
 Telecalling CRM on a Hostinger VPS. Work top to bottom; do not start a section before the one above it is ticked. ✅ = done and verified in this review · ☐ = still to do.
 
 ## A. Code and tests (done on the development PC, 31/12/2026)
@@ -10,8 +12,8 @@ Telecalling CRM on a Hostinger VPS. Work top to bottom; do not start a section b
 - ✅ `npm audit`: 0 vulnerabilities
 - ✅ No secrets in the code ([05](05-SECURITY-REVIEW.md))
 - ✅ Demo data removed from the development database, backup taken and its restore verified ([02](02-DATABASE-CLEANUP-REPORT.md))
-- ☐ **Put the project under Git** and commit this state. There is no repository today, so there is no history to roll back to and nothing for the CI workflow (`.github/workflows/ci.yml`) to run on. Push only to a private repository you control.
-- ☐ Run the CI workflow once and see it pass
+- ✅ Project under Git: local repository, first commit `32bc519`, no remote (nothing pushed). Bundle for the server with `infrastructure/scripts/make-bundle.ps1` (packs committed files only)
+- ☐ Run the CI workflow once and see it pass (needs a private remote repository; push only with the owner's approval)
 
 ## B. Decisions for the owner
 

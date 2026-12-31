@@ -272,3 +272,20 @@ describe('deleting enquiries', () => {
     expect(await w.prisma.lead.count({ where: { id: { in: [l.id, other.id] } } })).toBe(2);
   });
 });
+
+describe('telephony not connected in production', () => {
+  it('refuses demo calls and reports calling as not connected, so no fake calls or recordings are created', async () => {
+    const deps = w.rt.deps, real = deps.env;
+    deps.env = { ...real, NODE_ENV: 'production' };
+    try {
+      const c = await w.as('caller'), l = await w.lead('caller');
+      expect((await c.get('auth/me')).telephony).toMatchObject({ isSimulated: true, connected: false });
+      const before = await w.prisma.callLog.count();
+      const r = await c.post('calls', { leadId: l.id, idempotencyKey: 'prod-demo-1' }, 409);
+      expect(JSON.stringify(r)).toMatch(/not connected/);
+      await c.post('calls/simulate-incoming', { leadId: l.id }, 409);
+      expect(await w.prisma.callLog.count()).toBe(before);
+    } finally { deps.env = real; }
+    expect((await (await w.as('caller')).get('auth/me')).telephony.connected).toBe(true);
+  });
+});

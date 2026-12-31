@@ -128,7 +128,7 @@ The CRM always uses Asia/Kolkata for business times, whatever the server's time 
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File infrastructure\scripts\make-bundle.ps1
-scp ..\nexzware-crm-YYYYMMDD-HHMM.tar.gz youruser@your-vps-ip:/tmp/
+scp ..\nexzware-crm-YYYYMMDD-HHMM-<commit>.tar.gz youruser@your-vps-ip:/tmp/
 ```
 
 The bundle leaves out `node_modules`, build output, local data and every `.env` file. Secrets are created on the server instead.
@@ -176,7 +176,7 @@ Push notifications need the VAPID keys. Generate them on any machine with Node.j
 
 Keep a copy of `SESSION_SECRET` and the two passwords in your password manager. Without `SESSION_SECRET`, stored integration keys and two-step sign-in secrets cannot be read after a restore.
 
-Leave `TELEPHONY_PROVIDER=mock` and `MESSAGING_LIVE=false` until your Exotel and WhatsApp accounts are ready. The CRM works fully in that state and shows a "DEMO MODE" label.
+Leave `TELEPHONY_PROVIDER=mock` and `MESSAGING_LIVE=false` until your Exotel and WhatsApp accounts are ready. In production that means: calling from the CRM is switched off (no simulated calls, recordings or call figures are created); the Call Desk shows **Dial on your phone**, and staff record the outcome on the follow-up. WhatsApp and Telegram messages are kept in the CRM marked Sandbox and are never sent.
 
 ## 6. Check the server
 
@@ -229,12 +229,11 @@ For Apache or Caddy, forward the domain to `http://127.0.0.1:8088` with WebSocke
 ```bash
 cd /opt/nexzware-crm
 sudo docker compose --env-file .env.production -f docker-compose.prod.yml -f infrastructure/compose/standalone.yml \
-  run --rm -e ADMIN_EMAIL=you@nexzware.com -e ADMIN_NAME="Your Name" -e ADMIN_PASSWORD='a long password' \
+  run --rm -it -e ADMIN_EMAIL=you@nexzware.com -e ADMIN_NAME="Your Name" \
   api node packages/domain/dist/seed/create-admin.js
-history -c
 ```
 
-In behind-proxy mode, use `infrastructure/compose/behind-proxy.yml` in that command. `history -c` clears the password from the shell history.
+In behind-proxy mode, use `infrastructure/compose/behind-proxy.yml` in that command. The command asks for the password twice and hides what you type, so it never lands in the shell history. It refuses to run if an organization already exists.
 
 ## 8. HTTPS certificate
 
