@@ -1,0 +1,48 @@
+:root {
+  /* Telecalling CRM palette: primary blue #2563EB, teal accent #0D9488, navy #0F172A, background #F8FAFC, borders #E2E8F0, secondary text #64748B. */
+  --brand: #2563eb; --brand-strong: #1d4ed8; --brand-soft: #dbeafe; --brand-ink: #1d4ed8;
+  --navy: #0f172a; --navy-deep: #020617; --bg: #f8fafc; --card: #ffffff; --subtle: #f1f5f9; --line: #e2e8f0; --line-strong: #cbd5e1;
+  --ink: #0f172a; --muted: #5f6f86;
+  --ok: #16a34a; --ok-ink: #0f7a37; --ok-soft: #dcf7e5; --warn: #f59e0b; --warn-ink: #97590a; --warn-soft: #fdf0d3;
+  --bad: #dc2626; --bad-ink: #b91c1c; --bad-soft: #fde7e7; --violet: #7c3aed; --violet-ink: #6527cf; --violet-soft: #eee6fe;
+  --s1: #2563eb; --s2: #0d9488; --accent: #0d9488; --accent-ink: #0b7a70; --accent-soft: #d5f5f1;
+  color-scheme: light;
+}
+.dark {
+  --brand: #3b6cf6; --brand-strong: #2f5de0; --brand-soft: #1b2c57; --brand-ink: #9dbaff;
+  --navy: #0d2148; --navy-deep: #081736; --bg: #0b1220; --card: #121b2d; --subtle: #172238; --line: #26334d; --line-strong: #3b4a68;
+  --ink: #eef2fa; --muted: #a0adc4;
+  --ok: #22b357; --ok-ink: #6fdc97; --ok-soft: #133524; --warn: #f5a623; --warn-ink: #f8c66e; --warn-soft: #3a2a0d;
+  --bad: #e04343; --bad-ink: #ff9d9d; --bad-soft: #431c22; --violet: #8f5bf3; --violet-ink: #c5a9ff; --violet-soft: #2c2150;
+  --s1: #4f83ff; --s2: #12a594; --accent: #14b8a6; --accent-ink: #5eead4; --accent-soft: #0f3a37;
+  color-scheme: dark;
+}
+@theme inline {
+  --color-brand: var(--brand); --color-brand-strong: var(--brand-strong); --color-brand-soft: var(--brand-soft); --color-brand-ink: var(--brand-ink);
+  --color-navy: var(--navy); --color-navy-deep: var(--navy-deep); --color-bg: var(--bg); --color-card: var(--card); --color-subtle: var(--subtle);
+  --color-line: var(--line); --color-line-strong: var(--line-strong); --color-ink: var(--ink); --color-muted: var(--muted);
+  --color-ok: var(--ok); --color-ok-ink: var(--ok-ink); --color-ok-soft: var(--ok-soft); --color-warn: var(--warn); --color-warn-ink: var(--warn-ink); --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad); --color-bad-ink: var(--bad-ink); --color-bad-soft: var(--bad-soft); --color-violet: var(--violet); --color-violet-ink: var(--violet-ink); --color-violet-soft: var(--violet-soft);
+  --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-accent-soft: var(--accent-soft);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05); --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.18);
+  --font-sans: 'Inter Variable', Inter, 'Noto Sans Tamil', system-ui, sans-serif;
+}
+@layer base {
+  * { border-color: var(--line); }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  button:not(:disabled), [role='button'], select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  .tnum { font-variant-numeric: tabular-nums; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
+/* FullCalendar in the product's own style */
+.fc { --fc-border-color: var(--line); --fc-today-bg-color: var(--subtle); --fc-now-indicator-color: var(--bad); --fc-list-event-hover-bg-color: var(--subtle); --fc-page-bg-color: var(--card); --fc-neutral-bg-color: var(--subtle); font-size: 13px; }
+.fc .fc-toolbar { flex-wrap: wrap; gap: 8px; } .fc .fc-toolbar-title { font-size: 16px; font-weight: 600; }
+.fc .fc-button, .fc .fc-button:disabled { background: var(--card); border: 1px solid var(--line-strong); color: var(--ink); font-size: 13px; font-weight: 500; padding: 6px 12px; box-shadow: none !important; opacity: 1; text-shadow: none; }
+.fc .fc-button:not(:disabled):hover { background: var(--subtle); color: var(--ink); } .fc .fc-button-primary:not(:disabled).fc-button-active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-ink); }
+.fc .fc-button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; } .fc .fc-button:disabled { color: var(--muted); }
+.fc .fc-col-header-cell-cushion { padding: 8px 4px; font-weight: 600; } .fc .fc-event { cursor: pointer; border: 0; border-radius: 6px; padding: 1px 4px; font-size: 12px; } .fc .fc-timegrid-slot { height: 30px; } .fc .fc-timegrid-event .fc-event-main { overflow: hidden; white-space: nowrap; }
+@media (max-width: 639px) { .fc .fc-toolbar { justify-content: flex-start; } .fc .fc-toolbar-chunk:nth-child(2) { order: -1; width: 100%; } }

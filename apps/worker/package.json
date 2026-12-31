@@ -1,0 +1,14 @@
+{
+  "name": "@nexzware/worker",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "dependencies": {
+    "bullmq": "^6.9.8",
+    "ioredis": "^5.8.0",
+    "@nexzware/config": "*",
+    "@nexzware/domain": "*",
+    "@nexzware/database": "*"
+  }
+}

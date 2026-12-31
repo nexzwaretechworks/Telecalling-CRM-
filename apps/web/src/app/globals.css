@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@source '../../../../packages/ui/src';
+@custom-variant dark (&:where(.dark, .dark *));
+@import '../../../../packages/ui/src/theme.css';
+
+@keyframes nx-wave { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1); } }
+@keyframes nx-ring { 0% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0.55); } 100% { box-shadow: 0 0 0 14px rgb(34 197 94 / 0); } }
+@keyframes nx-in { from { opacity: 0; } }
+.animate-in { animation: nx-in 0.15s ease-out; }
+.nx-wave span { animation: nx-wave 1.1s ease-in-out infinite; transform-origin: center; }
+.nx-wave[data-still='true'] span { animation: none; transform: scaleY(0.25); opacity: 0.55; }
+
+.fc { --fc-border-color: var(--line); --fc-today-bg-color: color-mix(in srgb, var(--brand) 7%, transparent); --fc-page-bg-color: var(--card); --fc-event-border-color: transparent; --fc-list-event-hover-bg-color: var(--subtle); --fc-neutral-bg-color: var(--subtle); --fc-now-indicator-color: var(--bad); font-size: 13px; }
+.fc .fc-event { border-radius: 6px; padding: 1px 4px; cursor: pointer; }
+.fc .fc-col-header-cell-cushion, .fc .fc-daygrid-day-number { color: var(--ink); padding: 6px; }
+.fc .fc-timegrid-slot-label-cushion { color: var(--muted); }

@@ -1,0 +1,24 @@
+# Mode "standalone": this stack owns ports 80 and 443 and gets its own Let's Encrypt certificate.
+# Use it when nothing else on the VPS listens on 80/443. Otherwise use behind-proxy.yml.
+services:
+  nginx:
+    ports: ['${HTTP_BIND:-0.0.0.0}:80:80', '${HTTP_BIND:-0.0.0.0}:443:443']
+    environment: { DOMAIN: '${DOMAIN:?Set DOMAIN}', NGINX_ENVSUBST_FILTER: '^DOMAIN$' }
+    volumes:
+      - ./infrastructure/nginx/app.inc:/etc/nginx/app.inc:ro
+      - ./infrastructure/nginx/templates/https.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./infrastructure/nginx/40-reload-certs.sh:/docker-entrypoint.d/40-reload-certs.sh:ro
+      - ${DATA_DIR:-/srv/nexzware-crm}/letsencrypt:/etc/letsencrypt:ro
+      - ${DATA_DIR:-/srv/nexzware-crm}/certbot-www:/var/www/certbot:ro
+
+  # Renews the certificate twice a day when it is within 30 days of expiry. Nginx reloads every 6 hours to pick it up.
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: '5m', max-file: '3' } }
+    networks: [edge]
+    mem_limit: 128m
+    volumes:
+      - ${DATA_DIR:-/srv/nexzware-crm}/letsencrypt:/etc/letsencrypt
+      - ${DATA_DIR:-/srv/nexzware-crm}/certbot-www:/var/www/certbot
+    entrypoint: ['/bin/sh', '-c', 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet --no-random-sleep-on-renew; sleep 12h & wait $${!}; done']

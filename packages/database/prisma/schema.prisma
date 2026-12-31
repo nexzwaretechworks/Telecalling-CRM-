@@ -1,0 +1,1909 @@
+// Nexzware Connect CRM database schema (PostgreSQL)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  QUALIFIED
+  CONVERTED
+  NOT_INTERESTED
+  CLOSED
+  FOLLOW_UP
+  DEMO_SCHEDULED
+  FEES_DISCUSSION
+  NO_ANSWER
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ConsentStatus {
+  UNKNOWN
+  GRANTED
+  DENIED
+  WITHDRAWN
+}
+
+enum PresenceStatus {
+  AVAILABLE
+  ON_CALL
+  RINGING
+  AFTER_CALL_WORK
+  ON_BREAK
+  IN_MEETING
+  OFFLINE
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum CallDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum CallState {
+  DIALING
+  RINGING
+  CONNECTED
+  ON_HOLD
+  TRANSFERRING
+  AFTER_CALL_WORK
+  ENDED
+  FAILED
+}
+
+enum CallOutcome {
+  INTERESTED
+  CALL_BACK
+  NO_ANSWER
+  BUSY
+  NOT_INTERESTED
+  DO_NOT_CALL
+  WRONG_NUMBER
+  SWITCHED_OFF
+  DEMO_REQUESTED
+  QUOTATION_REQUESTED
+  LANGUAGE_ISSUE
+}
+
+enum FollowUpStatus {
+  PENDING
+  OVERDUE
+  COMPLETED
+  CANCELLED
+}
+
+enum ReminderKind {
+  PRE
+  DUE
+  OVERDUE
+  ESCALATION
+  ESCALATION_2
+  REPEAT
+}
+
+enum ReminderStatus {
+  SCHEDULED
+  SENT
+  CANCELLED
+}
+
+enum DealStatus {
+  OPEN
+  WON
+  LOST
+}
+
+enum QuotationStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  RESOLVED
+  CLOSED
+}
+
+enum Channel {
+  EMAIL
+  WHATSAPP
+  TELEGRAM
+  SMS
+  VOICE
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  BLOCKED
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum TaskStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+model Organization {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  slug      String   @unique
+  website   String?
+  phone     String?
+  email     String?
+  address   String?
+  timezone  String   @default("Asia/Kolkata")
+  currency  String   @default("INR")
+  publicKey String   @unique @map("public_key")
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  counterList            Counter[]            @relation("Counter_organization")
+  studentList            Student[]            @relation("Student_organization")
+  noteList               Note[]               @relation("Note_organization")
+  noteRevisionList       NoteRevision[]       @relation("NoteRevision_organization")
+  admissionList          Admission[]          @relation("Admission_organization")
+  passwordResetList      PasswordReset[]      @relation("PasswordReset_organization")
+  roleList               Role[]               @relation("Role_organization")
+  userList               User[]               @relation("User_organization")
+  sessionList            Session[]            @relation("Session_organization")
+  pushSubscriptionList   PushSubscription[]   @relation("PushSubscription_organization")
+  shiftList              Shift[]              @relation("Shift_organization")
+  employeeList           Employee[]           @relation("Employee_organization")
+  teamList               Team[]               @relation("Team_organization")
+  teamMemberList         TeamMember[]         @relation("TeamMember_organization")
+  employeeTargetList     EmployeeTarget[]     @relation("EmployeeTarget_organization")
+  serviceList            Service[]            @relation("Service_organization")
+  leadSourceList         LeadSource[]         @relation("LeadSource_organization")
+  campaignList           Campaign[]           @relation("Campaign_organization")
+  campaignMemberList     CampaignMember[]     @relation("CampaignMember_organization")
+  leadList               Lead[]               @relation("Lead_organization")
+  leadAssignmentList     LeadAssignment[]     @relation("LeadAssignment_organization")
+  leadActivityList       LeadActivity[]       @relation("LeadActivity_organization")
+  leadImportList         LeadImport[]         @relation("LeadImport_organization")
+  attachmentList         Attachment[]         @relation("Attachment_organization")
+  savedViewList          SavedView[]          @relation("SavedView_organization")
+  campaignLeadList       CampaignLead[]       @relation("CampaignLead_organization")
+  callLogList            CallLog[]            @relation("CallLog_organization")
+  callEventList          CallEvent[]          @relation("CallEvent_organization")
+  callRecordingList      CallRecording[]      @relation("CallRecording_organization")
+  callDispositionList    CallDisposition[]    @relation("CallDisposition_organization")
+  dealList               Deal[]               @relation("Deal_organization")
+  pipelineStageList      PipelineStage[]      @relation("PipelineStage_organization")
+  dealStageHistoryList   DealStageHistory[]   @relation("DealStageHistory_organization")
+  followUpList           FollowUp[]           @relation("FollowUp_organization")
+  followUpHistoryList    FollowUpHistory[]    @relation("FollowUpHistory_organization")
+  reminderList           Reminder[]           @relation("Reminder_organization")
+  meetingList            Meeting[]            @relation("Meeting_organization")
+  calendarEventList      CalendarEvent[]      @relation("CalendarEvent_organization")
+  notificationList       Notification[]       @relation("Notification_organization")
+  customerList           Customer[]           @relation("Customer_organization")
+  taskList               Task[]               @relation("Task_organization")
+  serviceHandoverList    ServiceHandover[]    @relation("ServiceHandover_organization")
+  quotationList          Quotation[]          @relation("Quotation_organization")
+  quotationItemList      QuotationItem[]      @relation("QuotationItem_organization")
+  invoiceList            Invoice[]            @relation("Invoice_organization")
+  paymentList            Payment[]            @relation("Payment_organization")
+  attendanceList         Attendance[]         @relation("Attendance_organization")
+  breakList              Break[]              @relation("Break_organization")
+  qualityCriterionList   QualityCriterion[]   @relation("QualityCriterion_organization")
+  qualityReviewList      QualityReview[]      @relation("QualityReview_organization")
+  supportTicketList      SupportTicket[]      @relation("SupportTicket_organization")
+  ticketCommentList      TicketComment[]      @relation("TicketComment_organization")
+  messageTemplateList    MessageTemplate[]    @relation("MessageTemplate_organization")
+  communicationLogList   CommunicationLog[]   @relation("CommunicationLog_organization")
+  consentRecordList      ConsentRecord[]      @relation("ConsentRecord_organization")
+  suppressionEntryList   SuppressionEntry[]   @relation("SuppressionEntry_organization")
+  dataRequestList        DataRequest[]        @relation("DataRequest_organization")
+  integrationSettingList IntegrationSetting[] @relation("IntegrationSetting_organization")
+  webhookEventList       WebhookEvent[]       @relation("WebhookEvent_organization")
+  auditLogList           AuditLog[]           @relation("AuditLog_organization")
+  alertLogList           AlertLog[]           @relation("AlertLog_organization")
+  leaveList              Leave[]              @relation("Leave_organization")
+
+  @@map("organizations")
+}
+
+model Counter {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Counter_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  key            String
+  value          Int          @default(0)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organizationId, key])
+  @@map("counters")
+}
+
+model Permission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  key         String   @unique
+  description String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  roles RolePermission[] @relation("RolePermission_permission")
+
+  @@map("permissions")
+}
+
+model Role {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Role_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  key            String
+  name           String
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  permissions RolePermission[] @relation("RolePermission_role")
+  users       User[]           @relation("User_role")
+
+  @@unique([organizationId, key])
+  @@map("roles")
+}
+
+model RolePermission {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  roleId       String     @map("role_id") @db.Uuid
+  role         Role       @relation("RolePermission_role", fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String     @map("permission_id") @db.Uuid
+  permission   Permission @relation("RolePermission_permission", fields: [permissionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("User_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  roleId         String       @map("role_id") @db.Uuid
+  role           Role         @relation("User_role", fields: [roleId], references: [id], onDelete: Restrict)
+  email          String       @unique
+  name           String
+  phone          String?
+  passwordHash   String       @map("password_hash")
+  isActive       Boolean      @default(true) @map("is_active")
+  mfaSecret      String?      @map("mfa_secret")
+  mfaEnabled     Boolean      @default(false) @map("mfa_enabled")
+  failedLogins   Int          @default(0) @map("failed_logins")
+  lockedUntil    DateTime?    @map("locked_until")
+  timezone       String       @default("Asia/Kolkata")
+  theme          String       @default("light")
+  soundAlerts    Boolean      @default(true) @map("sound_alerts")
+  pushDetails    Boolean      @default(false) @map("push_details")
+  lastLoginAt    DateTime?    @map("last_login_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  sessions           Session[]          @relation("Session_user")
+  pushSubscriptions  PushSubscription[] @relation("PushSubscription_user")
+  employee           Employee?          @relation("Employee_user")
+  reports            Employee[]         @relation("Employee_manager")
+  ledTeams           Team[]             @relation("Team_leader")
+  teamMember         TeamMember?        @relation("TeamMember_user")
+  targets            EmployeeTarget[]   @relation("EmployeeTarget_user")
+  createdCampaigns   Campaign[]         @relation("Campaign_createdBy")
+  campaigns          CampaignMember[]   @relation("CampaignMember_user")
+  assignedLeads      Lead[]             @relation("Lead_assignedTo")
+  createdLeads       Lead[]             @relation("Lead_createdBy")
+  createdStudents    Student[]          @relation("Student_createdBy")
+  notes              Note[]             @relation("Note_owner")
+  noteRevisions      NoteRevision[]     @relation("NoteRevision_editedBy")
+  counselledAdmissions Admission[]      @relation("Admission_counsellor")
+  createdAdmissions  Admission[]        @relation("Admission_createdBy")
+  passwordResets     PasswordReset[]    @relation("PasswordReset_user")
+  issuedResets       PasswordReset[]    @relation("PasswordReset_createdBy")
+  assignmentsFrom    LeadAssignment[]   @relation("LeadAssignment_fromUser")
+  assignmentsTo      LeadAssignment[]   @relation("LeadAssignment_toUser")
+  assignmentsBy      LeadAssignment[]   @relation("LeadAssignment_byUser")
+  activities         LeadActivity[]     @relation("LeadActivity_actor")
+  imports            LeadImport[]       @relation("LeadImport_createdBy")
+  attachments        Attachment[]       @relation("Attachment_uploadedBy")
+  savedViews         SavedView[]        @relation("SavedView_user")
+  calls              CallLog[]          @relation("CallLog_user")
+  transferredCalls   CallLog[]          @relation("CallLog_transferTo")
+  dispositions       CallDisposition[]  @relation("CallDisposition_byUser")
+  deals              Deal[]             @relation("Deal_owner")
+  stageChanges       DealStageHistory[] @relation("DealStageHistory_byUser")
+  followUps          FollowUp[]         @relation("FollowUp_assignedTo")
+  createdFollowUps   FollowUp[]         @relation("FollowUp_createdBy")
+  followUpHistory    FollowUpHistory[]  @relation("FollowUpHistory_actor")
+  meetings           Meeting[]          @relation("Meeting_owner")
+  createdMeetings    Meeting[]          @relation("Meeting_createdBy")
+  calendarEvents     CalendarEvent[]    @relation("CalendarEvent_user")
+  notifications      Notification[]     @relation("Notification_user")
+  customers          Customer[]         @relation("Customer_owner")
+  tasks              Task[]             @relation("Task_assignee")
+  approvedQuotations Quotation[]        @relation("Quotation_approvedBy")
+  quotations         Quotation[]        @relation("Quotation_createdBy")
+  confirmedPayments  Payment[]          @relation("Payment_confirmedBy")
+  attendance         Attendance[]       @relation("Attendance_user")
+  qualityReviews     QualityReview[]    @relation("QualityReview_employee")
+  givenReviews       QualityReview[]    @relation("QualityReview_reviewer")
+  tickets            SupportTicket[]    @relation("SupportTicket_assignee")
+  createdTickets     SupportTicket[]    @relation("SupportTicket_createdBy")
+  ticketComments     TicketComment[]    @relation("TicketComment_author")
+  communications     CommunicationLog[] @relation("CommunicationLog_sentBy")
+  consents           ConsentRecord[]    @relation("ConsentRecord_recordedBy")
+  suppressions       SuppressionEntry[] @relation("SuppressionEntry_createdBy")
+  dataRequests       DataRequest[]      @relation("DataRequest_requestedBy")
+  auditLogs          AuditLog[]         @relation("AuditLog_actor")
+  leaves             Leave[]            @relation("Leave_user")
+
+  @@index([organizationId])
+  @@index([roleId])
+  @@map("users")
+}
+
+model Session {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Session_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("Session_user", fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash      String       @unique @map("token_hash")
+  csrfToken      String       @map("csrf_token")
+  ip             String?
+  userAgent      String?      @map("user_agent")
+  expiresAt      DateTime     @map("expires_at")
+  revokedAt      DateTime?    @map("revoked_at")
+  lastSeenAt     DateTime     @default(now()) @map("last_seen_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("sessions")
+}
+
+model PushSubscription {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("PushSubscription_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("PushSubscription_user", fields: [userId], references: [id], onDelete: Cascade)
+  endpoint       String       @unique
+  keys           Json
+  userAgent      String?      @map("user_agent")
+  lastSuccessAt  DateTime?    @map("last_success_at")
+  lastFailureAt  DateTime?    @map("last_failure_at")
+  lastError      String?      @map("last_error")
+  failureCount   Int          @default(0) @map("failure_count")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model Shift {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Shift_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  startTime      String       @map("start_time")
+  endTime        String       @map("end_time")
+  graceMinutes   Int          @default(10) @map("grace_minutes")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  employees Employee[] @relation("Employee_shift")
+
+  @@index([organizationId])
+  @@map("shifts")
+}
+
+model Employee {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  organization   Organization   @relation("Employee_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String         @unique @map("user_id") @db.Uuid
+  user           User           @relation("Employee_user", fields: [userId], references: [id], onDelete: Cascade)
+  code           String
+  department     String?
+  managerId      String?        @map("manager_id") @db.Uuid
+  manager        User?          @relation("Employee_manager", fields: [managerId], references: [id], onDelete: SetNull)
+  shiftId        String?        @map("shift_id") @db.Uuid
+  shift          Shift?         @relation("Employee_shift", fields: [shiftId], references: [id], onDelete: SetNull)
+  joiningDate    DateTime?      @map("joining_date")
+  languages      String[]
+  locations      String[]
+  serviceIds     String[]       @map("service_ids")
+  status         PresenceStatus @default(OFFLINE)
+  statusSince    DateTime       @default(now()) @map("status_since")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status])
+  @@index([managerId])
+  @@index([shiftId])
+  @@map("employees")
+}
+
+model Team {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Team_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  leaderId       String?      @map("leader_id") @db.Uuid
+  leader         User?        @relation("Team_leader", fields: [leaderId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  members   TeamMember[] @relation("TeamMember_team")
+  campaigns Campaign[]   @relation("Campaign_team")
+  leads     Lead[]       @relation("Lead_team")
+  deals     Deal[]       @relation("Deal_team")
+  followUps FollowUp[]   @relation("FollowUp_team")
+
+  @@unique([organizationId, name])
+  @@index([leaderId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("TeamMember_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  teamId         String       @map("team_id") @db.Uuid
+  team           Team         @relation("TeamMember_team", fields: [teamId], references: [id], onDelete: Cascade)
+  userId         String       @unique @map("user_id") @db.Uuid
+  user           User         @relation("TeamMember_user", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([teamId])
+  @@map("team_members")
+}
+
+model EmployeeTarget {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("EmployeeTarget_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("EmployeeTarget_user", fields: [userId], references: [id], onDelete: Cascade)
+  period         String
+  calls          Int          @default(0)
+  connected      Int          @default(0)
+  conversions    Int          @default(0)
+  revenue        Decimal      @default(0) @db.Decimal(14, 2)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([userId, period])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("employee_targets")
+}
+
+model Service {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Service_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  unitPrice      Decimal      @default(0) @map("unit_price") @db.Decimal(14, 2)
+  taxRate        Decimal      @default(18) @map("tax_rate") @db.Decimal(5, 2)
+  isActive       Boolean      @default(true) @map("is_active")
+  duration       String?
+  mode           String?
+  eligibility    String?
+  syllabus       String?
+  highlights     String?
+  discountedFee  Decimal?     @map("discounted_fee") @db.Decimal(14, 2)
+  batches        String[]     @default([])
+  upcomingBatchAt DateTime?   @map("upcoming_batch_at")
+  brochureKey    String?      @map("brochure_key")
+  brochureName   String?      @map("brochure_name")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  campaigns      Campaign[]      @relation("Campaign_service")
+  leads          Lead[]          @relation("Lead_service")
+  deals          Deal[]          @relation("Deal_service")
+  admissions     Admission[]     @relation("Admission_service")
+  quotationItems QuotationItem[] @relation("QuotationItem_service")
+
+  @@unique([organizationId, name])
+  @@map("services")
+}
+
+model LeadSource {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("LeadSource_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  key            String
+  name           String
+  /// Hidden sources stay on older enquiries and in reports but are not offered in forms.
+  hidden         Boolean      @default(false)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  leads Lead[] @relation("Lead_source")
+
+  @@unique([organizationId, key])
+  @@map("lead_sources")
+}
+
+model Campaign {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  organization    Organization   @relation("Campaign_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  serviceId       String?        @map("service_id") @db.Uuid
+  service         Service?       @relation("Campaign_service", fields: [serviceId], references: [id], onDelete: SetNull)
+  teamId          String?        @map("team_id") @db.Uuid
+  team            Team?          @relation("Campaign_team", fields: [teamId], references: [id], onDelete: SetNull)
+  startDate       DateTime       @map("start_date")
+  endDate         DateTime?      @map("end_date")
+  dailyCallTarget Int            @default(80) @map("daily_call_target")
+  callStart       String         @default("10:00") @map("call_start")
+  callEnd         String         @default("19:00") @map("call_end")
+  retryMinutes    Int            @default(120) @map("retry_minutes")
+  maxAttempts     Int            @default(4) @map("max_attempts")
+  script          String?
+  status          CampaignStatus @default(DRAFT)
+  createdById     String?        @map("created_by_id") @db.Uuid
+  createdBy       User?          @relation("Campaign_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  members       CampaignMember[] @relation("CampaignMember_campaign")
+  leads         Lead[]           @relation("Lead_campaign")
+  campaignLeads CampaignLead[]   @relation("CampaignLead_campaign")
+  calls         CallLog[]        @relation("CallLog_campaign")
+
+  @@index([organizationId, status])
+  @@index([serviceId])
+  @@index([teamId])
+  @@index([createdById])
+  @@map("campaigns")
+}
+
+model CampaignMember {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("CampaignMember_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  campaignId     String       @map("campaign_id") @db.Uuid
+  campaign       Campaign     @relation("CampaignMember_campaign", fields: [campaignId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("CampaignMember_user", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([campaignId, userId])
+  @@index([organizationId])
+  @@index([campaignId])
+  @@index([userId])
+  @@map("campaign_members")
+}
+
+model Lead {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  organization    Organization  @relation("Lead_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  code            String
+  name            String
+  company         String?
+  phone           String
+  altPhone        String?       @map("alt_phone")
+  email           String?
+  address         String?
+  city            String?
+  state           String?
+  country         String        @default("India")
+  language        String?
+  serviceId       String?       @map("service_id") @db.Uuid
+  service         Service?      @relation("Lead_service", fields: [serviceId], references: [id], onDelete: SetNull)
+  sourceId        String?       @map("source_id") @db.Uuid
+  source          LeadSource?   @relation("Lead_source", fields: [sourceId], references: [id], onDelete: SetNull)
+  campaignId      String?       @map("campaign_id") @db.Uuid
+  campaign        Campaign?     @relation("Lead_campaign", fields: [campaignId], references: [id], onDelete: SetNull)
+  budget          Decimal?      @db.Decimal(14, 2)
+  priority        Priority      @default(NORMAL)
+  status          LeadStatus    @default(NEW)
+  assignedToId    String?       @map("assigned_to_id") @db.Uuid
+  assignedTo      User?         @relation("Lead_assignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  teamId          String?       @map("team_id") @db.Uuid
+  team            Team?         @relation("Lead_team", fields: [teamId], references: [id], onDelete: SetNull)
+  remarks         String?
+  studentId       String?       @map("student_id") @db.Uuid
+  student         Student?      @relation("Lead_student", fields: [studentId], references: [id], onDelete: Restrict)
+  interestLevel   String        @default("WARM") @map("interest_level")
+  learningMode    String?       @map("learning_mode")
+  preferredBatch  String?       @map("preferred_batch")
+  quotedFee       Decimal?      @map("quoted_fee") @db.Decimal(14, 2)
+  /// Key from Settings, Enquiry types (GENERAL, PRODUCT, ...).
+  enquiryType     String?       @map("enquiry_type")
+  /// Product or service typed by the employee when it is not in the catalogue.
+  customProduct   String?       @map("custom_product")
+  pincode         String?
+  preferredContact String?      @map("preferred_contact")
+  preferredCallTime String?     @map("preferred_call_time")
+  tags            String[]      @default([])
+  nextFollowUpAt  DateTime?     @map("next_follow_up_at")
+  lastContactedAt DateTime?     @map("last_contacted_at")
+  convertedAt     DateTime?     @map("converted_at")
+  consentStatus   ConsentStatus @default(UNKNOWN) @map("consent_status")
+  doNotCall       Boolean       @default(false) @map("do_not_call")
+  phoneInvalid    Boolean       @default(false) @map("phone_invalid")
+  callAttempts    Int           @default(0) @map("call_attempts")
+  nextAttemptAt   DateTime?     @map("next_attempt_at")
+  closeReason     String?       @map("close_reason")
+  score           Int           @default(0)
+  customFields    Json          @default("{}") @map("custom_fields")
+  utm             Json?
+  archivedAt      DateTime?     @map("archived_at")
+  mergedIntoId    String?       @map("merged_into_id") @db.Uuid
+  mergedInto      Lead?         @relation("Lead_mergedInto", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  createdById     String?       @map("created_by_id") @db.Uuid
+  createdBy       User?         @relation("Lead_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  version         Int           @default(1)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  mergedFrom     Lead[]             @relation("Lead_mergedInto")
+  assignments    LeadAssignment[]   @relation("LeadAssignment_lead")
+  activities     LeadActivity[]     @relation("LeadActivity_lead")
+  attachments    Attachment[]       @relation("Attachment_lead")
+  campaignLeads  CampaignLead[]     @relation("CampaignLead_lead")
+  calls          CallLog[]          @relation("CallLog_lead")
+  dispositions   CallDisposition[]  @relation("CallDisposition_lead")
+  deals          Deal[]             @relation("Deal_lead")
+  followUps      FollowUp[]         @relation("FollowUp_lead")
+  meetings       Meeting[]          @relation("Meeting_lead")
+  customer       Customer?          @relation("Customer_lead")
+  notes          Note[]             @relation("Note_lead")
+  admission      Admission?         @relation("Admission_lead")
+  tasks          Task[]             @relation("Task_lead")
+  quotations     Quotation[]        @relation("Quotation_lead")
+  tickets        SupportTicket[]    @relation("SupportTicket_lead")
+  communications CommunicationLog[] @relation("CommunicationLog_lead")
+  consents       ConsentRecord[]    @relation("ConsentRecord_lead")
+  dataRequests   DataRequest[]      @relation("DataRequest_lead")
+
+  @@unique([organizationId, code])
+  @@index([organizationId, phone])
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, assignedToId, status])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, enquiryType])
+  @@index([serviceId])
+  @@index([sourceId])
+  @@index([campaignId])
+  @@index([assignedToId])
+  @@index([teamId])
+  @@index([studentId])
+  @@index([mergedIntoId])
+  @@index([createdById])
+  @@map("leads")
+}
+
+model LeadAssignment {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("LeadAssignment_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  leadId         String       @map("lead_id") @db.Uuid
+  lead           Lead         @relation("LeadAssignment_lead", fields: [leadId], references: [id], onDelete: Cascade)
+  fromUserId     String?      @map("from_user_id") @db.Uuid
+  fromUser       User?        @relation("LeadAssignment_fromUser", fields: [fromUserId], references: [id], onDelete: SetNull)
+  toUserId       String?      @map("to_user_id") @db.Uuid
+  toUser         User?        @relation("LeadAssignment_toUser", fields: [toUserId], references: [id], onDelete: SetNull)
+  method         String
+  reason         String?
+  byUserId       String?      @map("by_user_id") @db.Uuid
+  byUser         User?        @relation("LeadAssignment_byUser", fields: [byUserId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([leadId])
+  @@index([fromUserId])
+  @@index([toUserId])
+  @@index([byUserId])
+  @@map("lead_assignments")
+}
+
+model LeadActivity {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("LeadActivity_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  leadId         String       @map("lead_id") @db.Uuid
+  lead           Lead         @relation("LeadActivity_lead", fields: [leadId], references: [id], onDelete: Cascade)
+  type           String
+  title          String
+  body           String?
+  meta           Json?
+  actorId        String?      @map("actor_id") @db.Uuid
+  actor          User?        @relation("LeadActivity_actor", fields: [actorId], references: [id], onDelete: SetNull)
+  occurredAt     DateTime     @default(now()) @map("occurred_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([leadId, occurredAt])
+  @@index([organizationId])
+  @@index([leadId])
+  @@index([actorId])
+  @@map("lead_activities")
+}
+
+model LeadImport {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("LeadImport_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  fileName       String       @map("file_name")
+  status         String       @default("PREVIEW")
+  totalRows      Int          @map("total_rows")
+  validRows      Int          @map("valid_rows")
+  duplicateRows  Int          @map("duplicate_rows")
+  invalidRows    Int          @map("invalid_rows")
+  rows           Json
+  createdById    String?      @map("created_by_id") @db.Uuid
+  createdBy      User?        @relation("LeadImport_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  committedAt    DateTime?    @map("committed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([createdById])
+  @@map("lead_imports")
+}
+
+model Attachment {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Attachment_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  leadId         String?      @map("lead_id") @db.Uuid
+  lead           Lead?        @relation("Attachment_lead", fields: [leadId], references: [id], onDelete: Cascade)
+  noteId         String?      @map("note_id") @db.Uuid
+  note           Note?        @relation("Attachment_note", fields: [noteId], references: [id], onDelete: Cascade)
+  category       String       @default("OTHER")
+  version        Int          @default(1)
+  previousId     String?      @map("previous_id") @db.Uuid
+  previous       Attachment?  @relation("Attachment_previous", fields: [previousId], references: [id], onDelete: SetNull)
+  newer          Attachment[] @relation("Attachment_previous")
+  replacedAt     DateTime?    @map("replaced_at")
+  scanStatus     String       @default("SKIPPED") @map("scan_status")
+  name           String
+  mime           String
+  size           Int
+  storageKey     String       @map("storage_key")
+  uploadedById   String?      @map("uploaded_by_id") @db.Uuid
+  uploadedBy     User?        @relation("Attachment_uploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([leadId])
+  @@index([noteId])
+  @@index([uploadedById])
+  @@map("attachments")
+}
+
+model SavedView {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("SavedView_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("SavedView_user", fields: [userId], references: [id], onDelete: Cascade)
+  entity         String
+  name           String
+  filters        Json
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("saved_views")
+}
+
+model CampaignLead {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("CampaignLead_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  campaignId     String       @map("campaign_id") @db.Uuid
+  campaign       Campaign     @relation("CampaignLead_campaign", fields: [campaignId], references: [id], onDelete: Cascade)
+  leadId         String       @map("lead_id") @db.Uuid
+  lead           Lead         @relation("CampaignLead_lead", fields: [leadId], references: [id], onDelete: Cascade)
+  status         String       @default("PENDING")
+  attempts       Int          @default(0)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([campaignId, leadId])
+  @@index([organizationId])
+  @@index([campaignId])
+  @@index([leadId])
+  @@map("campaign_leads")
+}
+
+model CallLog {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  organization   Organization  @relation("CallLog_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  leadId         String?       @map("lead_id") @db.Uuid
+  lead           Lead?         @relation("CallLog_lead", fields: [leadId], references: [id], onDelete: SetNull)
+  userId         String?       @map("user_id") @db.Uuid
+  user           User?         @relation("CallLog_user", fields: [userId], references: [id], onDelete: SetNull)
+  campaignId     String?       @map("campaign_id") @db.Uuid
+  campaign       Campaign?     @relation("CallLog_campaign", fields: [campaignId], references: [id], onDelete: SetNull)
+  direction      CallDirection
+  callType       String        @default("PROMOTIONAL") @map("call_type")
+  provider       String
+  providerCallId String?       @map("provider_call_id")
+  isSimulated    Boolean       @default(false) @map("is_simulated")
+  phone          String
+  state          CallState     @default(DIALING)
+  outcome        CallOutcome?
+  startedAt      DateTime      @default(now()) @map("started_at")
+  ringingAt      DateTime?     @map("ringing_at")
+  connectedAt    DateTime?     @map("connected_at")
+  endedAt        DateTime?     @map("ended_at")
+  heldAt         DateTime?     @map("held_at")
+  holdSeconds    Int           @default(0) @map("hold_seconds")
+  talkSeconds    Int           @default(0) @map("talk_seconds")
+  muted          Boolean       @default(false)
+  missed         Boolean       @default(false)
+  failureReason  String?       @map("failure_reason")
+  lastEventAt    DateTime?     @map("last_event_at")
+  transferToId   String?       @map("transfer_to_id") @db.Uuid
+  transferTo     User?         @relation("CallLog_transferTo", fields: [transferToId], references: [id], onDelete: SetNull)
+  idempotencyKey String?       @map("idempotency_key")
+  summary        String?
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  events      CallEvent[]      @relation("CallEvent_call")
+  recording   CallRecording?   @relation("CallRecording_call")
+  disposition CallDisposition? @relation("CallDisposition_call")
+  review      QualityReview?   @relation("QualityReview_call")
+
+  @@unique([organizationId, idempotencyKey])
+  @@unique([provider, providerCallId])
+  @@index([organizationId, startedAt])
+  @@index([userId, startedAt])
+  @@index([leadId])
+  @@index([userId])
+  @@index([campaignId])
+  @@index([transferToId])
+  @@map("call_logs")
+}
+
+model CallEvent {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  organization    Organization @relation("CallEvent_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  callId          String       @map("call_id") @db.Uuid
+  call            CallLog      @relation("CallEvent_call", fields: [callId], references: [id], onDelete: Cascade)
+  type            String
+  providerEventId String       @map("provider_event_id")
+  payload         Json?
+  occurredAt      DateTime     @map("occurred_at")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  @@unique([callId, providerEventId])
+  @@index([organizationId])
+  @@index([callId])
+  @@map("call_events")
+}
+
+model CallRecording {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("CallRecording_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  callId         String       @unique @map("call_id") @db.Uuid
+  call           CallLog      @relation("CallRecording_call", fields: [callId], references: [id], onDelete: Cascade)
+  storageKey     String?      @map("storage_key")
+  externalUrl    String?      @map("external_url")
+  mime           String       @default("audio/wav")
+  durationSec    Int          @default(0) @map("duration_sec")
+  isSimulated    Boolean      @default(false) @map("is_simulated")
+  deleteAfter    DateTime?    @map("delete_after")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@map("call_recordings")
+}
+
+model CallDisposition {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("CallDisposition_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  callId         String?      @unique @map("call_id") @db.Uuid
+  call           CallLog?     @relation("CallDisposition_call", fields: [callId], references: [id], onDelete: SetNull)
+  leadId         String       @map("lead_id") @db.Uuid
+  lead           Lead         @relation("CallDisposition_lead", fields: [leadId], references: [id], onDelete: Cascade)
+  outcome        CallOutcome
+  notes          String?
+  reason         String?
+  byUserId       String?      @map("by_user_id") @db.Uuid
+  byUser         User?        @relation("CallDisposition_byUser", fields: [byUserId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([leadId])
+  @@index([byUserId])
+  @@map("call_dispositions")
+}
+
+model Deal {
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  organizationId     String        @map("organization_id") @db.Uuid
+  organization       Organization  @relation("Deal_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  code               String
+  leadId             String        @map("lead_id") @db.Uuid
+  lead               Lead          @relation("Deal_lead", fields: [leadId], references: [id], onDelete: Restrict)
+  title              String
+  serviceId          String?       @map("service_id") @db.Uuid
+  service            Service?      @relation("Deal_service", fields: [serviceId], references: [id], onDelete: SetNull)
+  value              Decimal       @default(0) @db.Decimal(14, 2)
+  finalValue         Decimal?      @map("final_value") @db.Decimal(14, 2)
+  stageId            String        @map("stage_id") @db.Uuid
+  stage              PipelineStage @relation("Deal_stage", fields: [stageId], references: [id], onDelete: Restrict)
+  status             DealStatus    @default(OPEN)
+  ownerId            String?       @map("owner_id") @db.Uuid
+  owner              User?         @relation("Deal_owner", fields: [ownerId], references: [id], onDelete: SetNull)
+  teamId             String?       @map("team_id") @db.Uuid
+  team               Team?         @relation("Deal_team", fields: [teamId], references: [id], onDelete: SetNull)
+  priority           Priority      @default(NORMAL)
+  probability        Int           @default(10)
+  expectedCloseAt    DateTime?     @map("expected_close_at")
+  stageEnteredAt     DateTime      @default(now()) @map("stage_entered_at")
+  lastActivityAt     DateTime      @default(now()) @map("last_activity_at")
+  inactiveNotifiedAt DateTime?     @map("inactive_notified_at")
+  lossReason         String?       @map("loss_reason")
+  competitor         String?
+  closedAt           DateTime?     @map("closed_at")
+  customerId         String?       @map("customer_id") @db.Uuid
+  customer           Customer?     @relation("Deal_customer", fields: [customerId], references: [id], onDelete: SetNull)
+  version            Int           @default(1)
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  stageHistory DealStageHistory[] @relation("DealStageHistory_deal")
+  followUps    FollowUp[]         @relation("FollowUp_deal")
+  meetings     Meeting[]          @relation("Meeting_deal")
+  tasks        Task[]             @relation("Task_deal")
+  handover     ServiceHandover?   @relation("ServiceHandover_deal")
+  quotations   Quotation[]        @relation("Quotation_deal")
+  invoices     Invoice[]          @relation("Invoice_deal")
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status])
+  @@index([leadId])
+  @@index([serviceId])
+  @@index([stageId])
+  @@index([ownerId])
+  @@index([teamId])
+  @@index([customerId])
+  @@map("deals")
+}
+
+model PipelineStage {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("PipelineStage_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  key            String
+  name           String
+  position       Int
+  probability    Int
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  deals       Deal[]             @relation("Deal_stage")
+  historyFrom DealStageHistory[] @relation("DealStageHistory_fromStage")
+  historyTo   DealStageHistory[] @relation("DealStageHistory_toStage")
+
+  @@unique([organizationId, key])
+  @@map("pipeline_stages")
+}
+
+model DealStageHistory {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  organization   Organization   @relation("DealStageHistory_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  dealId         String         @map("deal_id") @db.Uuid
+  deal           Deal           @relation("DealStageHistory_deal", fields: [dealId], references: [id], onDelete: Cascade)
+  fromStageId    String?        @map("from_stage_id") @db.Uuid
+  fromStage      PipelineStage? @relation("DealStageHistory_fromStage", fields: [fromStageId], references: [id], onDelete: SetNull)
+  toStageId      String         @map("to_stage_id") @db.Uuid
+  toStage        PipelineStage  @relation("DealStageHistory_toStage", fields: [toStageId], references: [id], onDelete: Restrict)
+  byUserId       String?        @map("by_user_id") @db.Uuid
+  byUser         User?          @relation("DealStageHistory_byUser", fields: [byUserId], references: [id], onDelete: SetNull)
+  note           String?
+  daysInStage    Int            @default(0) @map("days_in_stage")
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  @@index([organizationId])
+  @@index([dealId])
+  @@index([fromStageId])
+  @@index([toStageId])
+  @@index([byUserId])
+  @@map("deal_stage_history")
+}
+
+model FollowUp {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  organizationId    String         @map("organization_id") @db.Uuid
+  organization      Organization   @relation("FollowUp_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  code              String
+  leadId            String         @map("lead_id") @db.Uuid
+  lead              Lead           @relation("FollowUp_lead", fields: [leadId], references: [id], onDelete: Cascade)
+  dealId            String?        @map("deal_id") @db.Uuid
+  deal              Deal?          @relation("FollowUp_deal", fields: [dealId], references: [id], onDelete: SetNull)
+  assignedToId      String         @map("assigned_to_id") @db.Uuid
+  assignedTo        User           @relation("FollowUp_assignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+  teamId            String?        @map("team_id") @db.Uuid
+  team              Team?          @relation("FollowUp_team", fields: [teamId], references: [id], onDelete: SetNull)
+  dueAt             DateTime       @map("due_at")
+  durationMin       Int            @default(15) @map("duration_min")
+  timezone          String         @default("Asia/Kolkata")
+  type              String         @default("CALL")
+  priority          Priority       @default(NORMAL)
+  notes             String?
+  remind            Boolean        @default(true)
+  reminderAt        DateTime?      @map("reminder_at")
+  status            FollowUpStatus @default(PENDING)
+  previousDueAt     DateTime?      @map("previous_due_at")
+  rescheduleReason  String?        @map("reschedule_reason")
+  rescheduleCount   Int            @default(0) @map("reschedule_count")
+  completionRemarks String?        @map("completion_remarks")
+  completedAt       DateTime?      @map("completed_at")
+  overdueAt         DateTime?      @map("overdue_at")
+  escalatedAt       DateTime?      @map("escalated_at")
+  createdById       String?        @map("created_by_id") @db.Uuid
+  createdBy         User?          @relation("FollowUp_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  version           Int            @default(1)
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+
+  history       FollowUpHistory[] @relation("FollowUpHistory_followUp")
+  reminders     Reminder[]        @relation("Reminder_followUp")
+  calendarEvent CalendarEvent?    @relation("CalendarEvent_followUp")
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status, dueAt])
+  @@index([assignedToId, status, dueAt])
+  @@index([leadId])
+  @@index([dealId])
+  @@index([assignedToId])
+  @@index([teamId])
+  @@index([createdById])
+  @@map("follow_ups")
+}
+
+model FollowUpHistory {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  organization   Organization    @relation("FollowUpHistory_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  followUpId     String          @map("follow_up_id") @db.Uuid
+  followUp       FollowUp        @relation("FollowUpHistory_followUp", fields: [followUpId], references: [id], onDelete: Cascade)
+  action         String
+  fromStatus     FollowUpStatus? @map("from_status")
+  toStatus       FollowUpStatus? @map("to_status")
+  fromDueAt      DateTime?       @map("from_due_at")
+  toDueAt        DateTime?       @map("to_due_at")
+  note           String?
+  actorId        String?         @map("actor_id") @db.Uuid
+  actor          User?           @relation("FollowUpHistory_actor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  @@index([organizationId])
+  @@index([followUpId])
+  @@index([actorId])
+  @@map("follow_up_history")
+}
+
+model Reminder {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  organization   Organization   @relation("Reminder_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  followUpId     String         @map("follow_up_id") @db.Uuid
+  followUp       FollowUp       @relation("Reminder_followUp", fields: [followUpId], references: [id], onDelete: Cascade)
+  kind           ReminderKind
+  version        Int
+  fireAt         DateTime       @map("fire_at")
+  status         ReminderStatus @default(SCHEDULED)
+  sentAt         DateTime?      @map("sent_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  @@unique([followUpId, version, kind, fireAt])
+  @@index([status, fireAt])
+  @@index([organizationId])
+  @@index([followUpId])
+  @@map("reminders")
+}
+
+model Meeting {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  organization   Organization  @relation("Meeting_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  leadId         String        @map("lead_id") @db.Uuid
+  lead           Lead          @relation("Meeting_lead", fields: [leadId], references: [id], onDelete: Cascade)
+  dealId         String?       @map("deal_id") @db.Uuid
+  deal           Deal?         @relation("Meeting_deal", fields: [dealId], references: [id], onDelete: SetNull)
+  ownerId        String        @map("owner_id") @db.Uuid
+  owner          User          @relation("Meeting_owner", fields: [ownerId], references: [id], onDelete: Restrict)
+  startAt        DateTime      @map("start_at")
+  endAt          DateTime      @map("end_at")
+  type           String        @default("DEMO")
+  location       String?
+  notes          String?
+  status         MeetingStatus @default(SCHEDULED)
+  createdById    String?       @map("created_by_id") @db.Uuid
+  createdBy      User?         @relation("Meeting_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  calendarEvent CalendarEvent? @relation("CalendarEvent_meeting")
+
+  @@index([organizationId])
+  @@index([leadId])
+  @@index([dealId])
+  @@index([ownerId])
+  @@index([createdById])
+  @@map("meetings")
+}
+
+model CalendarEvent {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("CalendarEvent_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("CalendarEvent_user", fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  type           String
+  startAt        DateTime     @map("start_at")
+  endAt          DateTime     @map("end_at")
+  status         String       @default("ACTIVE")
+  followUpId     String?      @unique @map("follow_up_id") @db.Uuid
+  followUp       FollowUp?    @relation("CalendarEvent_followUp", fields: [followUpId], references: [id], onDelete: Cascade)
+  meetingId      String?      @unique @map("meeting_id") @db.Uuid
+  meeting        Meeting?     @relation("CalendarEvent_meeting", fields: [meetingId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([userId, startAt])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("calendar_events")
+}
+
+model Notification {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Notification_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("Notification_user", fields: [userId], references: [id], onDelete: Cascade)
+  type           String
+  title          String
+  body           String?
+  link           String?
+  data           Json?
+  readAt         DateTime?    @map("read_at")
+  dedupeKey      String?      @map("dedupe_key")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("notifications")
+}
+
+model Customer {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Customer_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  code           String
+  name           String
+  company        String?
+  phone          String
+  email          String?
+  address        String?
+  city           String?
+  state          String?
+  leadId         String?      @unique @map("lead_id") @db.Uuid
+  lead           Lead?        @relation("Customer_lead", fields: [leadId], references: [id], onDelete: SetNull)
+  ownerId        String?      @map("owner_id") @db.Uuid
+  owner          User?        @relation("Customer_owner", fields: [ownerId], references: [id], onDelete: SetNull)
+  notes          String?
+  status         String       @default("ACTIVE")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  deals      Deal[]            @relation("Deal_customer")
+  tasks      Task[]            @relation("Task_customer")
+  handovers  ServiceHandover[] @relation("ServiceHandover_customer")
+  quotations Quotation[]       @relation("Quotation_customer")
+  invoices   Invoice[]         @relation("Invoice_customer")
+  tickets    SupportTicket[]   @relation("SupportTicket_customer")
+
+  @@unique([organizationId, code])
+  @@index([ownerId])
+  @@map("customers")
+}
+
+model Task {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Task_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  type           String
+  description    String?
+  status         TaskStatus   @default(OPEN)
+  dueAt          DateTime?    @map("due_at")
+  assigneeId     String?      @map("assignee_id") @db.Uuid
+  assignee       User?        @relation("Task_assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  customerId     String?      @map("customer_id") @db.Uuid
+  customer       Customer?    @relation("Task_customer", fields: [customerId], references: [id], onDelete: SetNull)
+  dealId         String?      @map("deal_id") @db.Uuid
+  deal           Deal?        @relation("Task_deal", fields: [dealId], references: [id], onDelete: SetNull)
+  leadId         String?      @map("lead_id") @db.Uuid
+  lead           Lead?        @relation("Task_lead", fields: [leadId], references: [id], onDelete: SetNull)
+  completedAt    DateTime?    @map("completed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([assigneeId])
+  @@index([customerId])
+  @@index([dealId])
+  @@index([leadId])
+  @@map("tasks")
+}
+
+model ServiceHandover {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("ServiceHandover_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  customerId     String       @map("customer_id") @db.Uuid
+  customer       Customer     @relation("ServiceHandover_customer", fields: [customerId], references: [id], onDelete: Cascade)
+  dealId         String       @unique @map("deal_id") @db.Uuid
+  deal           Deal         @relation("ServiceHandover_deal", fields: [dealId], references: [id], onDelete: Cascade)
+  status         String       @default("PENDING")
+  scope          String?
+  notes          String?
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([customerId])
+  @@map("service_handovers")
+}
+
+model Quotation {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  organization   Organization    @relation("Quotation_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  number         String
+  leadId         String          @map("lead_id") @db.Uuid
+  lead           Lead            @relation("Quotation_lead", fields: [leadId], references: [id], onDelete: Restrict)
+  dealId         String?         @map("deal_id") @db.Uuid
+  deal           Deal?           @relation("Quotation_deal", fields: [dealId], references: [id], onDelete: SetNull)
+  customerId     String?         @map("customer_id") @db.Uuid
+  customer       Customer?       @relation("Quotation_customer", fields: [customerId], references: [id], onDelete: SetNull)
+  status         QuotationStatus @default(DRAFT)
+  subtotal       Decimal         @db.Decimal(14, 2)
+  discount       Decimal         @default(0) @db.Decimal(14, 2)
+  tax            Decimal         @db.Decimal(14, 2)
+  total          Decimal         @db.Decimal(14, 2)
+  terms          String?
+  expiresAt      DateTime        @map("expires_at")
+  approvedById   String?         @map("approved_by_id") @db.Uuid
+  approvedBy     User?           @relation("Quotation_approvedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt     DateTime?       @map("approved_at")
+  sentAt         DateTime?       @map("sent_at")
+  createdById    String?         @map("created_by_id") @db.Uuid
+  createdBy      User?           @relation("Quotation_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  items    QuotationItem[] @relation("QuotationItem_quotation")
+  invoices Invoice[]       @relation("Invoice_quotation")
+
+  @@unique([organizationId, number])
+  @@index([leadId])
+  @@index([dealId])
+  @@index([customerId])
+  @@index([approvedById])
+  @@index([createdById])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("QuotationItem_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  quotationId    String       @map("quotation_id") @db.Uuid
+  quotation      Quotation    @relation("QuotationItem_quotation", fields: [quotationId], references: [id], onDelete: Cascade)
+  serviceId      String?      @map("service_id") @db.Uuid
+  service        Service?     @relation("QuotationItem_service", fields: [serviceId], references: [id], onDelete: SetNull)
+  description    String
+  quantity       Decimal      @db.Decimal(12, 2)
+  unitPrice      Decimal      @map("unit_price") @db.Decimal(14, 2)
+  discountPct    Decimal      @default(0) @map("discount_pct") @db.Decimal(5, 2)
+  taxRate        Decimal      @map("tax_rate") @db.Decimal(5, 2)
+  lineTotal      Decimal      @map("line_total") @db.Decimal(14, 2)
+  position       Int
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([quotationId])
+  @@index([serviceId])
+  @@map("quotation_items")
+}
+
+model Invoice {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  organization   Organization  @relation("Invoice_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  number         String
+  customerId     String        @map("customer_id") @db.Uuid
+  customer       Customer      @relation("Invoice_customer", fields: [customerId], references: [id], onDelete: Restrict)
+  dealId         String?       @map("deal_id") @db.Uuid
+  deal           Deal?         @relation("Invoice_deal", fields: [dealId], references: [id], onDelete: SetNull)
+  quotationId    String?       @map("quotation_id") @db.Uuid
+  quotation      Quotation?    @relation("Invoice_quotation", fields: [quotationId], references: [id], onDelete: SetNull)
+  status         InvoiceStatus @default(DRAFT)
+  lines          Json
+  subtotal       Decimal       @db.Decimal(14, 2)
+  tax            Decimal       @db.Decimal(14, 2)
+  total          Decimal       @db.Decimal(14, 2)
+  paid           Decimal       @default(0) @db.Decimal(14, 2)
+  issuedAt       DateTime?     @map("issued_at")
+  dueAt          DateTime?     @map("due_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  payments Payment[] @relation("Payment_invoice")
+
+  @@unique([organizationId, number])
+  @@index([customerId])
+  @@index([dealId])
+  @@index([quotationId])
+  @@map("invoices")
+}
+
+model Payment {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Payment_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  invoiceId      String       @map("invoice_id") @db.Uuid
+  invoice        Invoice      @relation("Payment_invoice", fields: [invoiceId], references: [id], onDelete: Restrict)
+  amount         Decimal      @db.Decimal(14, 2)
+  method         String
+  reference      String?
+  source         String       @default("MANUAL")
+  paidAt         DateTime     @map("paid_at")
+  confirmedById  String?      @map("confirmed_by_id") @db.Uuid
+  confirmedBy    User?        @relation("Payment_confirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  notes          String?
+  idempotencyKey String?      @map("idempotency_key")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([invoiceId])
+  @@index([confirmedById])
+  @@map("payments")
+}
+
+model Attendance {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Attendance_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("Attendance_user", fields: [userId], references: [id], onDelete: Cascade)
+  date           DateTime     @db.Date
+  clockIn        DateTime     @map("clock_in")
+  clockOut       DateTime?    @map("clock_out")
+  lateMinutes    Int          @default(0) @map("late_minutes")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  breaks Break[] @relation("Break_attendance")
+
+  @@unique([userId, date])
+  @@index([organizationId, date])
+  @@index([userId])
+  @@map("attendance")
+}
+
+model Break {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Break_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  attendanceId   String       @map("attendance_id") @db.Uuid
+  attendance     Attendance   @relation("Break_attendance", fields: [attendanceId], references: [id], onDelete: Cascade)
+  kind           String       @default("BREAK")
+  startAt        DateTime     @map("start_at")
+  endAt          DateTime?    @map("end_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([attendanceId])
+  @@map("breaks")
+}
+
+model QualityCriterion {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("QualityCriterion_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  maxPoints      Int          @map("max_points")
+  position       Int
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@map("quality_criteria")
+}
+
+model QualityReview {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("QualityReview_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  callId         String       @unique @map("call_id") @db.Uuid
+  call           CallLog      @relation("QualityReview_call", fields: [callId], references: [id], onDelete: Cascade)
+  employeeId     String       @map("employee_id") @db.Uuid
+  employee       User         @relation("QualityReview_employee", fields: [employeeId], references: [id], onDelete: Restrict)
+  reviewerId     String       @map("reviewer_id") @db.Uuid
+  reviewer       User         @relation("QualityReview_reviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  scores         Json
+  total          Int
+  maxTotal       Int          @map("max_total")
+  comments       String?
+  improvements   String?
+  coaching       String?
+  acknowledgedAt DateTime?    @map("acknowledged_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([employeeId])
+  @@index([reviewerId])
+  @@map("quality_reviews")
+}
+
+model SupportTicket {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("SupportTicket_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  code           String
+  customerId     String?      @map("customer_id") @db.Uuid
+  customer       Customer?    @relation("SupportTicket_customer", fields: [customerId], references: [id], onDelete: SetNull)
+  leadId         String?      @map("lead_id") @db.Uuid
+  lead           Lead?        @relation("SupportTicket_lead", fields: [leadId], references: [id], onDelete: SetNull)
+  subject        String
+  description    String
+  category       String       @default("GENERAL")
+  priority       Priority     @default(NORMAL)
+  status         TicketStatus @default(OPEN)
+  assigneeId     String?      @map("assignee_id") @db.Uuid
+  assignee       User?        @relation("SupportTicket_assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdById    String?      @map("created_by_id") @db.Uuid
+  createdBy      User?        @relation("SupportTicket_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  resolution     String?
+  resolvedAt     DateTime?    @map("resolved_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  comments TicketComment[] @relation("TicketComment_ticket")
+
+  @@unique([organizationId, code])
+  @@index([customerId])
+  @@index([leadId])
+  @@index([assigneeId])
+  @@index([createdById])
+  @@map("support_tickets")
+}
+
+model TicketComment {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  organization   Organization  @relation("TicketComment_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  ticketId       String        @map("ticket_id") @db.Uuid
+  ticket         SupportTicket @relation("TicketComment_ticket", fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId       String?       @map("author_id") @db.Uuid
+  author         User?         @relation("TicketComment_author", fields: [authorId], references: [id], onDelete: SetNull)
+  body           String
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([ticketId])
+  @@index([authorId])
+  @@map("ticket_comments")
+}
+
+model MessageTemplate {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("MessageTemplate_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  channel        Channel
+  subject        String?
+  body           String
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organizationId, name, channel])
+  @@map("message_templates")
+}
+
+model CommunicationLog {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  organizationId    String        @map("organization_id") @db.Uuid
+  organization      Organization  @relation("CommunicationLog_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  leadId            String        @map("lead_id") @db.Uuid
+  lead              Lead          @relation("CommunicationLog_lead", fields: [leadId], references: [id], onDelete: Cascade)
+  channel           Channel
+  toAddress         String        @map("to_address")
+  subject           String?
+  body              String
+  status            MessageStatus @default(QUEUED)
+  provider          String
+  isSandbox         Boolean       @default(true) @map("is_sandbox")
+  providerMessageId String?       @map("provider_message_id")
+  error             String?
+  attempts          Int           @default(0)
+  sentById          String?       @map("sent_by_id") @db.Uuid
+  sentBy            User?         @relation("CommunicationLog_sentBy", fields: [sentById], references: [id], onDelete: SetNull)
+  sentAt            DateTime?     @map("sent_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  @@index([organizationId, createdAt])
+  @@index([leadId])
+  @@index([sentById])
+  @@map("communication_logs")
+}
+
+model ConsentRecord {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  organization   Organization  @relation("ConsentRecord_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  leadId         String?       @map("lead_id") @db.Uuid
+  lead           Lead?         @relation("ConsentRecord_lead", fields: [leadId], references: [id], onDelete: SetNull)
+  phone          String
+  channel        Channel       @default(VOICE)
+  status         ConsentStatus
+  source         String
+  text           String?
+  recordedById   String?       @map("recorded_by_id") @db.Uuid
+  recordedBy     User?         @relation("ConsentRecord_recordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([leadId])
+  @@index([recordedById])
+  @@map("consent_records")
+}
+
+model SuppressionEntry {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("SuppressionEntry_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  phone          String
+  channel        Channel      @default(VOICE)
+  reason         String?
+  source         String
+  active         Boolean      @default(true)
+  createdById    String?      @map("created_by_id") @db.Uuid
+  createdBy      User?        @relation("SuppressionEntry_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organizationId, phone, channel])
+  @@index([createdById])
+  @@map("suppression_list")
+}
+
+model DataRequest {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("DataRequest_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  leadId         String?      @map("lead_id") @db.Uuid
+  lead           Lead?        @relation("DataRequest_lead", fields: [leadId], references: [id], onDelete: SetNull)
+  type           String       @default("ERASURE")
+  status         String       @default("PENDING")
+  notes          String?
+  requestedById  String?      @map("requested_by_id") @db.Uuid
+  requestedBy    User?        @relation("DataRequest_requestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  completedAt    DateTime?    @map("completed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId])
+  @@index([leadId])
+  @@index([requestedById])
+  @@map("data_requests")
+}
+
+model IntegrationSetting {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("IntegrationSetting_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  kind           String
+  provider       String
+  enabled        Boolean      @default(false)
+  config         Json         @default("{}")
+  secretsEnc     String?      @map("secrets_enc")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organizationId, kind])
+  @@map("integration_settings")
+}
+
+model WebhookEvent {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("WebhookEvent_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  provider       String
+  eventId        String       @map("event_id")
+  payload        Json
+  status         String       @default("RECEIVED")
+  error          String?
+  processedAt    DateTime?    @map("processed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([provider, eventId])
+  @@index([organizationId])
+  @@map("webhook_events")
+}
+
+model AuditLog {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("AuditLog_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  actorId        String?      @map("actor_id") @db.Uuid
+  actor          User?        @relation("AuditLog_actor", fields: [actorId], references: [id], onDelete: SetNull)
+  action         String
+  entity         String
+  entityId       String?      @map("entity_id")
+  before         Json?
+  after          Json?
+  ip             String?
+  viaAi          Boolean      @default(false) @map("via_ai")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([organizationId, createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+/// One row per alert that went out. The unique key stops the same alert being sent twice.
+model AlertLog {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("AlertLog_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  kind           String
+  key            String
+  recipients     Int          @default(0)
+  data           Json?
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@unique([organizationId, kind, key])
+  @@index([organizationId, createdAt])
+  @@map("alert_logs")
+}
+
+/// Approved leave. People on leave are not counted as inactive by the alerts.
+model Leave {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Leave_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("Leave_user", fields: [userId], references: [id], onDelete: Cascade)
+  startDate      DateTime     @map("start_date") @db.Date
+  endDate        DateTime     @map("end_date") @db.Date
+  reason         String?
+  createdById    String?      @map("created_by_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([organizationId, startDate, endDate])
+  @@index([userId])
+  @@map("leaves")
+}
+
+/// A person. One student can enquire about several courses: each enquiry is a Lead.
+model Student {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Student_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  code           String
+  name           String
+  phone          String
+  whatsapp       String?
+  email          String?
+  location       String?
+  qualification  String?
+  college        String?
+  experience     String?
+  contactPreference String?   @map("contact_preference")
+  doNotContact   Boolean      @default(false) @map("do_not_contact")
+  createdById    String?      @map("created_by_id") @db.Uuid
+  createdBy      User?        @relation("Student_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  archivedAt     DateTime?    @map("archived_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  enquiries      Lead[]       @relation("Lead_student")
+  notes          Note[]       @relation("Note_student")
+  admissions     Admission[]  @relation("Admission_student")
+
+  @@unique([organizationId, code])
+  @@index([organizationId, phone])
+  @@index([createdById])
+  @@map("students")
+}
+
+/// The digital notepad. A note without a student is private to its owner.
+model Note {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  organization   Organization   @relation("Note_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  ownerId        String         @map("owner_id") @db.Uuid
+  owner          User           @relation("Note_owner", fields: [ownerId], references: [id], onDelete: Restrict)
+  leadId         String?        @map("lead_id") @db.Uuid
+  lead           Lead?          @relation("Note_lead", fields: [leadId], references: [id], onDelete: SetNull)
+  studentId      String?        @map("student_id") @db.Uuid
+  student        Student?       @relation("Note_student", fields: [studentId], references: [id], onDelete: SetNull)
+  title          String         @default("")
+  body           String         @default("")
+  pinned         Boolean        @default(false)
+  isPrivate      Boolean        @default(true) @map("is_private")
+  version        Int            @default(1)
+  archivedAt     DateTime?      @map("archived_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  revisions      NoteRevision[] @relation("NoteRevision_note")
+  attachments    Attachment[]   @relation("Attachment_note")
+
+  @@index([organizationId, ownerId, updatedAt])
+  @@index([leadId])
+  @@index([studentId])
+  @@map("notes")
+}
+
+model NoteRevision {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("NoteRevision_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  noteId         String       @map("note_id") @db.Uuid
+  note           Note         @relation("NoteRevision_note", fields: [noteId], references: [id], onDelete: Cascade)
+  version        Int
+  title          String
+  body           String
+  editedById     String?      @map("edited_by_id") @db.Uuid
+  editedBy       User?        @relation("NoteRevision_editedBy", fields: [editedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([noteId, version])
+  @@index([editedById])
+  @@map("note_revisions")
+}
+
+/// A confirmed admission. One per enquiry.
+model Admission {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("Admission_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  code           String
+  leadId         String       @unique @map("lead_id") @db.Uuid
+  lead           Lead         @relation("Admission_lead", fields: [leadId], references: [id], onDelete: Restrict)
+  studentId      String?      @map("student_id") @db.Uuid
+  student        Student?     @relation("Admission_student", fields: [studentId], references: [id], onDelete: SetNull)
+  serviceId      String?      @map("service_id") @db.Uuid
+  service        Service?     @relation("Admission_service", fields: [serviceId], references: [id], onDelete: SetNull)
+  admissionDate  DateTime     @map("admission_date")
+  batch          String?
+  courseFee      Decimal      @default(0) @map("course_fee") @db.Decimal(14, 2)
+  agreedFee      Decimal      @default(0) @map("agreed_fee") @db.Decimal(14, 2)
+  amountPaid     Decimal      @default(0) @map("amount_paid") @db.Decimal(14, 2)
+  paymentStatus  String       @default("PENDING") @map("payment_status")
+  counsellorId   String?      @map("counsellor_id") @db.Uuid
+  counsellor     User?        @relation("Admission_counsellor", fields: [counsellorId], references: [id], onDelete: SetNull)
+  remarks        String?
+  createdById    String?      @map("created_by_id") @db.Uuid
+  createdBy      User?        @relation("Admission_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([organizationId, code])
+  @@index([organizationId, admissionDate])
+  @@index([studentId])
+  @@index([serviceId])
+  @@index([counsellorId])
+  @@index([createdById])
+  @@map("admissions")
+}
+
+/// A one-time password reset link that an administrator issues. Only the hash is stored.
+model PasswordReset {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation("PasswordReset_organization", fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("PasswordReset_user", fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash      String       @unique @map("token_hash")
+  expiresAt      DateTime     @map("expires_at")
+  usedAt         DateTime?    @map("used_at")
+  createdById    String?      @map("created_by_id") @db.Uuid
+  createdBy      User?        @relation("PasswordReset_createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([createdById])
+  @@map("password_resets")
+}

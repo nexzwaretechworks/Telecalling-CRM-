@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "composite": false, "declaration": false, "declarationMap": false, "module": "esnext", "moduleResolution": "bundler", "jsx": "react-jsx", "lib": ["ES2023", "DOM", "DOM.Iterable"], "experimentalDecorators": true, "emitDecoratorMetadata": true, "types": ["node"], "paths": { "@/*": ["../apps/web/src/*"] } },
+  "include": ["./**/*.ts", "./**/*.tsx", "../playwright.config.ts", "../vitest.config.ts"]
+}

@@ -1,0 +1,37 @@
+'use client';
+import { Badge, Button, buttonClass, Card, Dialog, Field, Input, Menu, MenuItem, PageHead, Select, Skeleton, Textarea } from '@nexzware/ui';
+import { Plus } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Filters } from '@/components/filters';
+import { FollowUpDrawer } from '@/components/follow-up-drawer';
+import { FollowUpDialog, RescheduleDialog, WhenFields, type FuLite } from '@/components/follow-up-ui';
+import { LeadPicker, type LeadPick } from '@/components/lead-ui';
+import { api, fieldErrors, useAct, useCan, useDirectory, useFilters } from '@/lib/api';
+import { addDay, fmtRelative, fmtShort, label, toIso, today, tone } from '@/lib/format';
+import type { CalEvent } from '@/lib/types';
+
+const WorkCalendar = dynamic(() => import('@/components/cal').then((m) => m.WorkCalendar), { ssr: false, loading: () => <Skeleton className="h-[32rem]" /> });
+const R = ['calendar', 'follow-ups', 'meetings', 'leads', 'deals', 'dashboard'];
+function MeetingDialog({ open, onClose, slot }: { open: boolean; onClose: () => void; slot?: { day: string; time: string } }) {
+  const { data: people } = useDirectory(), [lead, setLead] = useState<LeadPick | null>(null), [err, setErr] = useState<Record<string, string>>({});
+  const [v, setV] = useState({ day: '', time: '', type: 'DEMO', durationMin: '45', title: '', location: '', ownerId: '', notes: '' });
+  useEffect(() => { if (open) { setErr({}); setLead(null); setV({ day: slot?.day ?? addDay(today(), 1), time: slot?.time ?? '11:00', type: 'DEMO', durationMin: '45', title: '', location: '', ownerId: '', notes: '' }); } }, [open, slot]);
+  const save = useAct(() => api<{ overlaps?: { title: string; startAt: string }[] }>('meetings', { body: { ...v, leadId: lead!.id, startAt: toIso(v.day, v.time), day: undefined, time: undefined } }), { ok: 'Meeting scheduled', refresh: R, onOk: (r) => { if (r.overlaps?.length) toast.warning(`This overlaps with ${r.overlaps[0]!.title} at ${fmtShort(r.overlaps[0]!.startAt)}.`); onClose(); }, onError: (e) => { const m = fieldErrors(e); if (Object.keys(m).length) { setErr(m); return true; } } });
+  return <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Schedule meeting" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} onClick={() => (lead ? save.mutate() : setErr({ leadId: 'Choose a customer' }))}>Schedule</Button></>}><div className="space-y-4"><Field label="Customer" required error={err.leadId}><LeadPicker value={lead} onChange={setLead} /></Field><WhenFields day={v.day} time={v.time} onDay={(day) => setV({ ...v, day })} onTime={(time) => setV({ ...v, time })} error={err.startAt} /><div className="grid grid-cols-2 gap-3"><Field label="Type"><Select value={v.type} onChange={(e) => setV({ ...v, type: e.target.value })}>{['DEMO', 'DISCUSSION', 'SITE_VISIT', 'INTERNAL'].map((t) => <option key={t} value={t}>{label(t)}</option>)}</Select></Field><Field label="Duration"><Select value={v.durationMin} onChange={(e) => setV({ ...v, durationMin: e.target.value })}>{[15, 30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>{n} minutes</option>)}</Select></Field></div><Field label="With"><Select value={v.ownerId} onChange={(e) => setV({ ...v, ownerId: e.target.value })}><option value="">Me</option>{people?.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.roleName})</option>)}</Select></Field><Field label="Title"><Input value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} placeholder="Created from the full name if empty" /></Field><Field label="Meeting link or place"><Input value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} /></Field><Field label="Notes"><Textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></Field></div></Dialog>;
+}
+function EventDialog({ e, onClose }: { e: CalEvent | null; onClose: () => void }) {
+  const can = useCan(), m = e?.meeting, set = useAct((status: string) => api(`meetings/${m!.id}`, { method: 'PATCH', body: { status } }), { ok: 'Meeting updated', refresh: R, onOk: onClose });
+  return <Dialog open={!!e} onOpenChange={(o) => !o && onClose()} title={e?.title ?? ''} footer={m?.status === 'SCHEDULED' && can('meetings.manage') ? <><Button variant="ghost" className="text-bad-ink" onClick={() => set.mutate('CANCELLED')}>Cancel meeting</Button><Button variant="outline" onClick={() => set.mutate('NO_SHOW')}>Customer did not come</Button><Button loading={set.isPending} onClick={() => set.mutate('COMPLETED')}>Mark completed</Button></> : undefined}>{e && <div className="space-y-2 text-sm"><p className="text-base font-semibold">{fmtRelative(e.startAt)}</p><p className="text-muted">With {e.user.name}</p>{m && <Badge tone={tone(m.status === 'SCHEDULED' ? 'PENDING' : m.status)}>{label(m.status)}</Badge>}{m?.location && <p>{/^https:\/\//.test(m.location) ? <a href={m.location} target="_blank" rel="noreferrer" className="font-medium text-brand-ink underline">Join the meeting</a> : m.location}</p>}{(m?.leadId ?? e.followUp?.leadId) && <Link className={buttonClass({ variant: 'outline', size: 'sm' })} href={`/leads/${m?.leadId ?? e.followUp!.leadId}`}>View customer</Link>}</div>}</Dialog>;
+}
+export default function CalendarPage() {
+  const [f, set] = useFilters(), can = useCan(), [open, setOpen] = useState<CalEvent | null>(null), [fu, setFu] = useState<string | null>(null), [move, setMove] = useState<{ item: FuLite; to: { day: string; time: string } } | null>(null), [add, setAdd] = useState<{ kind: 'fu' | 'meet'; day?: string; time?: string } | null>(null);
+  return <>
+    <PageHead title="Calendar" sub="Drag a follow-up to move it; you confirm the new time before it is saved. Click an empty slot to add one."><Menu trigger={<Button><Plus className="size-4" />Add</Button>}><MenuItem onSelect={() => setAdd({ kind: 'fu' })}>Follow-up</MenuItem>{can('meetings.manage') && <MenuItem onSelect={() => setAdd({ kind: 'meet' })}>Meeting</MenuItem>}</Menu></PageHead>
+    <Card className="p-4"><div className="mb-4 flex flex-wrap items-center gap-2"><Select aria-label="Show" wrapClass="w-40" className="h-9 text-[13px]" value={f.type ?? ''} onChange={(e) => set({ type: e.target.value })}><option value="">Everything</option><option value="FOLLOW_UP">Follow-ups</option><option value="MEETING">Meetings</option></Select><Filters f={f} set={set} show={['user', 'team', 'service']} /></div>
+      <div className="overflow-x-auto"><div><WorkCalendar filter={{ userId: f.userId, teamId: f.teamId, serviceId: f.serviceId }} date={f.date} only={f.type} initial={f.type === 'MEETING' ? 'dayGridMonth' : 'timeGridWeek'} onOpen={(e) => (e.followUp && !e.meeting ? setFu(e.followUp.id) : setOpen(e))} onMove={(e, to) => setMove({ item: { id: e.followUp!.id, dueAt: e.startAt, version: e.followUp!.version, lead: { name: e.title } }, to })} onPick={(day, time) => day >= today() && setAdd({ kind: 'fu', day, time })} /></div></div></Card>
+    <EventDialog e={open} onClose={() => setOpen(null)} /><FollowUpDrawer id={fu} onClose={() => setFu(null)} /><RescheduleDialog item={move?.item ?? null} to={move?.to} onClose={() => setMove(null)} /><FollowUpDialog open={add?.kind === 'fu'} day={add?.day} onOpenChange={(o) => !o && setAdd(null)} /><MeetingDialog open={add?.kind === 'meet'} onClose={() => setAdd(null)} />
+  </>;
+}

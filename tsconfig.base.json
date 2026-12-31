@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["ES2022"], "module": "NodeNext", "moduleResolution": "NodeNext",
+    "strict": true, "noUncheckedIndexedAccess": false, "esModuleInterop": true, "skipLibCheck": true,
+    "declaration": true, "sourceMap": true, "composite": true, "incremental": true,
+    "experimentalDecorators": true, "emitDecoratorMetadata": true, "forceConsistentCasingInFileNames": true,
+    "types": ["node"]
+  }
+}

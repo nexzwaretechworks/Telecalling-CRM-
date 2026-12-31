@@ -1,0 +1,98 @@
+# Production on one Linux VPS. Do not run this file by hand: use the scripts, which add the edge file for your mode.
+#   infrastructure/scripts/preflight.sh   checks the server (changes nothing)
+#   infrastructure/scripts/deploy.sh      builds, starts and verifies a release
+# Read docs/VPS_DEPLOYMENT.md first. Never run the demo seed here.
+#
+# Data lives in plain folders under DATA_DIR (default /srv/nexzware-crm), so it is easy to see, measure and back up:
+#   postgres/  redis/  storage/ (documents, recordings, imports)  backups/  letsencrypt/  certbot-www/
+# PostgreSQL and Redis sit on an internal network: no published ports and no internet access.
+name: nexzware-crm
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '10m', max-file: '5' } # at most 50 MB of logs per container
+
+x-server: &server
+  restart: unless-stopped
+  logging: *logging
+  env_file: ['${ENV_FILE:-.env.production}']
+  environment:
+    NODE_ENV: production
+    DEMO_LOGIN: 'false'
+    API_PORT: '4000'
+    DATABASE_URL: postgresql://nexzware:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/nexzware_crm
+    REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
+    STORAGE_PROVIDER: local
+    STORAGE_LOCAL_PATH: /data/storage
+  volumes: ['${DATA_DIR:-/srv/nexzware-crm}/storage:/data/storage']
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    shm_size: 256mb
+    environment: { POSTGRES_USER: nexzware, POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}', POSTGRES_DB: nexzware_crm }
+    # Sized for a 4 GB VPS shared with other applications. Raise PG_SHARED_BUFFERS to 25% of RAM on a bigger server.
+    command: [postgres, -c, 'shared_buffers=${PG_SHARED_BUFFERS:-256MB}', -c, 'effective_cache_size=${PG_EFFECTIVE_CACHE:-768MB}', -c, max_connections=100, -c, work_mem=8MB, -c, maintenance_work_mem=64MB, -c, wal_compression=on, -c, log_min_duration_statement=1000]
+    volumes: ['${DATA_DIR:-/srv/nexzware-crm}/postgres:/var/lib/postgresql/data']
+    networks: [data]
+    mem_limit: ${PG_MEM_LIMIT:-1g}
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U nexzware -d nexzware_crm'], interval: 10s, timeout: 5s, retries: 10, start_period: 30s }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: [redis-server, --appendonly, 'yes', --maxmemory-policy, noeviction, --requirepass, '${REDIS_PASSWORD:?Set REDIS_PASSWORD}']
+    environment: { REDISCLI_AUTH: '${REDIS_PASSWORD}' }
+    volumes: ['${DATA_DIR:-/srv/nexzware-crm}/redis:/data']
+    networks: [data]
+    mem_limit: ${REDIS_MEM_LIMIT:-384m}
+    healthcheck: { test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG'], interval: 10s, timeout: 5s, retries: 10 }
+
+  migrate:
+    <<: *server
+    build: { context: ., dockerfile: infrastructure/docker/Dockerfile, target: migrate }
+    image: nexzware-crm-migrate:${APP_TAG:-latest}
+    restart: 'no'
+    networks: [data]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    <<: *server
+    build: { context: ., dockerfile: infrastructure/docker/Dockerfile, target: api }
+    image: nexzware-crm-api:${APP_TAG:-latest}
+    networks: [data, edge]
+    mem_limit: ${API_MEM_LIMIT:-768m}
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_healthy } }
+
+  worker:
+    <<: *server
+    build: { context: ., dockerfile: infrastructure/docker/Dockerfile, target: worker }
+    image: nexzware-crm-worker:${APP_TAG:-latest}
+    networks: [data, edge] # edge gives it internet access for push, WhatsApp and recording downloads
+    mem_limit: ${WORKER_MEM_LIMIT:-512m}
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_healthy } }
+
+  web:
+    build: { context: ., dockerfile: infrastructure/docker/Dockerfile, target: web }
+    image: nexzware-crm-web:${APP_TAG:-latest}
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge]
+    mem_limit: ${WEB_MEM_LIMIT:-512m}
+
+  # Ports, TLS files and the Nginx configuration come from infrastructure/compose/standalone.yml or behind-proxy.yml.
+  nginx:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge]
+    mem_limit: 128m
+    depends_on: { api: { condition: service_healthy }, web: { condition: service_healthy } }
+    healthcheck: { test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1/nginx-health || exit 1'], interval: 15s, timeout: 5s, retries: 5 }
+
+networks:
+  data: { internal: true }
+  edge: {}

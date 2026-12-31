@@ -1,0 +1,19 @@
+# Development: PostgreSQL and Redis only. The app itself runs with "npm run dev".
+name: nexzware-connect
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: nexzware, POSTGRES_PASSWORD: nexzware, POSTGRES_DB: nexzware_crm }
+    # Bound to this computer only, because the password is public.
+    ports: ['127.0.0.1:${POSTGRES_PORT:-5432}:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U nexzware -d nexzware_crm'], interval: 5s, timeout: 3s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports: ['127.0.0.1:${REDIS_PORT:-6379}:6379']
+    volumes: ['redis:/data']
+    healthcheck: { test: ['CMD', 'redis-cli', 'ping'], interval: 5s, timeout: 3s, retries: 20 }
+volumes: { postgres: {}, redis: {} }

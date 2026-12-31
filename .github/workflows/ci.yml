@@ -1,0 +1,49 @@
+# Checks every push and pull request. It never deploys and uses no repository secrets:
+# PostgreSQL and Redis are throwaway service containers, and the session secret is generated for each run.
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: nexzware, POSTGRES_PASSWORD: nexzware, POSTGRES_DB: nexzware_crm }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U nexzware" --health-interval 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Test configuration
+        run: |
+          cp .env.example .env
+          sed -i "s|^SESSION_SECRET=.*|SESSION_SECRET=$(openssl rand -hex 32)|; s|^DEMO_LOGIN=.*|DEMO_LOGIN=false|" .env
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run db:migrate
+      - run: npm test
+      - run: npm run db:verify
+      - name: Browser tests (isolated copy, production build)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e:isolated
+      - name: Keep screenshots of failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-failures, path: test-results, retention-days: 7 }

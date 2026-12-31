@@ -1,0 +1,74 @@
+{
+  "name": "nexzware-connect-crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nexzware Connect CRM - telecalling and BPO management platform",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "integrations/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "postinstall": "npm run db:generate",
+    "db:generate": "npm run generate -w @nexzware/database",
+    "db:migrate": "npm run migrate -w @nexzware/database",
+    "db:seed": "npm run build:libs && node packages/domain/dist/seed/run.js",
+    "create-admin": "npm run build:libs && node packages/domain/dist/seed/create-admin.js",
+    "db:reset": "npm run reset -w @nexzware/database",
+    "build:libs": "tsc -b",
+    "dev": "npm run build:libs && concurrently -k -n libs,api,worker,web -c gray,blue,magenta,green \"tsc -b --watch --preserveWatchOutput\" \"node --watch-path=apps/api/dist --watch-path=packages --watch-preserve-output apps/api/dist/main.js\" \"node --watch-path=apps/worker/dist --watch-path=packages --watch-preserve-output apps/worker/dist/main.js\" \"npm run dev -w @nexzware/web\"",
+    "build": "npm run build:libs && npm run build -w @nexzware/web",
+    "start": "concurrently -k -n api,worker,web \"node apps/api/dist/main.js\" \"node apps/worker/dist/main.js\" \"npm run start -w @nexzware/web\"",
+    "typecheck": "tsc -b && npm run typecheck -w @nexzware/web && tsc -p tests",
+    "lint": "eslint .",
+    "test": "npm run build:libs && vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:isolated": "node tests/e2e/run-isolated.mjs",
+    "test:unit": "npm run build:libs && vitest run --project unit --project web",
+    "test:integration": "npm run build:libs && vitest run --project integration",
+    "test:api": "npm run build:libs && vitest run --project integration",
+    "test:permissions": "npm run build:libs && vitest run tests/integration/access.test.ts tests/integration/launch.test.ts",
+    "test:automation": "npm run build:libs && vitest run tests/integration/workflow.test.ts tests/integration/alerts.test.ts tests/integration/launch.test.ts",
+    "test:database": "node scripts/db-tools.mjs verify",
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:accessibility": "node tests/e2e/run-isolated.mjs --grep accessib",
+    "test:performance": "node scripts/load-test.mjs",
+    "test:all": "npm run lint && npm run typecheck && npm test && npm run test:e2e:isolated",
+    "start:production": "node scripts/start-production.mjs",
+    "db:backup": "node scripts/db-tools.mjs backup",
+    "db:verify": "node scripts/db-tools.mjs verify",
+    "db:cleanup:dry-run": "node scripts/db-tools.mjs cleanup",
+    "db:cleanup:demo": "node scripts/db-tools.mjs cleanup --execute"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.0",
+    "@testing-library/jest-dom": "^6.9.0",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^22.19.0",
+    "@types/supertest": "^6.0.3",
+    "@vitejs/plugin-react": "^5.1.0",
+    "concurrently": "^9.2.0",
+    "eslint": "^9.39.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "jsdom": "^27.0.0",
+    "supertest": "^7.1.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.48.0",
+    "vite": "^7.3.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5",
+    "mysql2": "^3.24.7",
+    "exceljs": {
+      "uuid": "^11.1.1"
+    },
+    "effect": "^3.22.6"
+  }
+}
