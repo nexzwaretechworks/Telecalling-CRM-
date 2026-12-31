@@ -1,7 +1,6 @@
 'use client';
-import { PageHead } from '@nexzware/ui';
-import { CoursesPanel } from '@/components/company-settings';
+import { ProductsAdmin } from '@/components/products-admin';
 
 export default function Courses() {
-  return <><PageHead title="Products & Services" sub="Prices, details and brochures" /><CoursesPanel plain /></>;
+  return <ProductsAdmin />;
 }

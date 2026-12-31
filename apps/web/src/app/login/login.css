@@ -11,3 +11,49 @@
   .nx-login-fade { animation: nx-login-fade 0.5s ease-out both; }
   .nx-login-rise { animation: nx-login-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
 }
+
+/* ---- Glass-wave background (components/login/crystal-background.tsx) ---- */
+/* The stage keeps the artwork's shape (1672 x 941) and covers the screen, centred. */
+.nx-bg-stage {
+  position: absolute; left: 50%; top: 50%;
+  width: max(100vw, 177.7vh); width: max(100vw, 177.7dvh);
+  aspect-ratio: 1672 / 941; transform: translate(-50%, -50%);
+}
+/* Tall phone screens: a centred crop would show only the empty middle, so show the left half (both left waves) along the bottom. */
+@media (max-aspect-ratio: 4 / 5) {
+  .nx-bg-stage { left: -6vw; top: auto; bottom: 0; width: 200vw; transform: none; }
+}
+.nx-bg-breathe { position: absolute; inset: 0; transform-origin: 50% 60%; }
+.nx-bg-flow {
+  position: absolute; inset: 0; overflow: hidden; mix-blend-mode: screen;
+  -webkit-mask: url('/branding/login/glass-wave-mask.webp') 0 0 / 100% 100% no-repeat;
+  mask: url('/branding/login/glass-wave-mask.webp') 0 0 / 100% 100% no-repeat;
+}
+.nx-bg-beams::before {
+  content: ''; position: absolute; inset: -10% -30%; opacity: 0.5; mix-blend-mode: screen;
+  background: linear-gradient(118deg, rgba(255,255,255,0) 8%, rgba(255,255,255,0.7) 13%, rgba(255,255,255,0) 19%, rgba(255,255,255,0) 24%, rgba(255,255,255,0.5) 28%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 40%, rgba(255,255,255,0.35) 44%, rgba(255,255,255,0) 50%);
+}
+
+@keyframes nx-bg-breathe { 50% { transform: scale(1.03); } }
+@keyframes nx-bg-sweep { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(420%) skewX(-18deg); } }
+@keyframes nx-bg-rise { from { transform: translateY(240%); } to { transform: translateY(-140%); } }
+@keyframes nx-bg-beams { from { transform: translateX(-5%); opacity: 0.35; } to { transform: translateX(5%); opacity: 0.65; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-bg-breathe { animation: nx-bg-breathe 22s ease-in-out infinite; }
+  .nx-bg-flow::before { content: ''; position: absolute; will-change: transform; }
+  /* A bright band sweeping left to right through the cylinders. */
+  .nx-bg-flow-sweep::before {
+    top: -10%; bottom: -10%; left: 0; width: 30%;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(224,247,255,0.55) 35%, rgba(255,255,255,0.95) 50%, rgba(224,247,255,0.55) 65%, rgba(255,255,255,0));
+    animation: nx-bg-sweep 6.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+  /* A softer aqua pulse rising up through them, out of step with the sweep. */
+  .nx-bg-flow-rise::before {
+    left: 0; right: 0; top: 0; height: 45%; opacity: 0.75;
+    background: linear-gradient(0deg, rgba(103,232,249,0), rgba(103,232,249,0.5) 45%, rgba(165,243,252,0.7) 50%, rgba(103,232,249,0.5) 55%, rgba(103,232,249,0));
+    animation: nx-bg-rise 9s ease-in-out 1.5s infinite;
+  }
+  .nx-bg-beams::before { animation: nx-bg-beams 16s ease-in-out infinite alternate; }
+  .nx-bg[data-paused] *, .nx-bg[data-paused] *::before, .nx-bg[data-paused]::before { animation-play-state: paused; }
+}

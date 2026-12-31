@@ -164,10 +164,13 @@ export const paymentInput = z.object({ amount: money.refine((n) => n > 0, 'Enter
 export const COURSE_MODES = ['CLASSROOM', 'ONLINE', 'HYBRID'] as const;
 /** A course: fee, duration and what the brochure shows. */
 export const serviceInput = z.object({
-  name: text(120), description: nullable(z.string().max(500)), unitPrice: money, taxRate: z.coerce.number().min(0).max(100), isActive: z.boolean().default(true),
+  name: text(120), description: nullable(z.string().max(500)), unitPrice: money, taxRate: z.preprocess((v) => (v === '' || v == null ? 0 : v), z.coerce.number({ error: 'Enter a percentage' }).min(0).max(100)), isActive: z.boolean().default(true),
   duration: nullable(z.string().trim().max(60)), mode: nullable(enumOf(COURSE_MODES)), eligibility: nullable(z.string().trim().max(300)), syllabus: nullable(z.string().max(4000)), highlights: nullable(z.string().max(2000)),
   discountedFee: nullable(money), batches: z.array(enumOf(BATCHES)).max(5).default([]), upcomingBatchAt: nullable(day),
+  kind: z.enum(['PRODUCT', 'SERVICE']).default('SERVICE'), code: nullable(z.string().trim().max(40).regex(/^[A-Za-z0-9._\/-]+$/, 'Use letters, numbers, dot, dash, slash or underscore')),
+  category: nullable(z.string().trim().max(80)), notes: nullable(z.string().max(2000)),
 });
+export const statusInput = z.object({ isActive: z.boolean() });
 export const sourceInput = z.object({ name: text(60) });
 export const sourceUpdate = z.object({ name: opt(text(60)), hidden: opt(z.boolean()) }).refine((v) => v.name !== undefined || v.hidden !== undefined, 'Nothing to change');
 export const customerUpdate = z.object({ name: opt(text(120)), company: nullable(z.string().max(160)), email: nullable(z.email()), address: nullable(z.string().max(400)), city: nullable(z.string().max(80)), state: nullable(z.string().max(80)), notes: nullable(z.string().max(4000)), status: opt(z.enum(['ACTIVE', 'INACTIVE'])) });
@@ -181,7 +184,7 @@ export const campaignInput = campaignBase.refine((v) => v.callStart < v.callEnd,
 export const campaignStatusInput = z.object({ status: enumOf(CAMPAIGN_STATUSES) });
 export const campaignLeadsInput = z.object({ leadIds: opt(ids), serviceId: opt(id), sourceId: opt(id), city: opt(z.string()), limit: z.coerce.number().int().min(1).max(1000).default(100) });
 export const employeeInput = z.object({
-  name: text(100), email: z.email('Enter a valid email'), phone: nullable(phone), roleId: id, password: opt(password), department: nullable(z.string().max(80)), teamId: nullable(id), managerId: nullable(id), shiftId: nullable(id),
+  name: text(100), email: z.email('Enter a valid email'), phone: nullable(phone), roleId: id, password: opt(password), department: nullable(z.string().max(80)), designation: nullable(z.string().trim().max(80)), teamId: nullable(id), managerId: nullable(id), shiftId: nullable(id),
   joiningDate: nullable(day), languages: z.array(z.string()).default([]), locations: z.array(z.string()).default([]), serviceIds: z.array(id).default([]), isActive: z.boolean().default(true),
   dailyCalls: z.coerce.number().int().min(0).default(80), monthlyConversions: z.coerce.number().int().min(0).default(10), monthlyRevenue: money.default(0),
 });

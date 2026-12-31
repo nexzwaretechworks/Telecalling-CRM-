@@ -55,7 +55,11 @@ test.describe('branding inside the app', () => {
     const side = page.getByRole('complementary');
     const logo = side.getByRole('img', { name: 'Telecalling CRM' }); await expect(logo).toBeVisible();
     expect(await logo.getAttribute('src')).toContain(dark ? 'logo-dark' : 'telecalling-crm-logo.png');
-    await expect(page.locator('footer')).toContainText('Developed by Nexzware TechWorks');
+    const footer = page.locator('footer');
+    await expect(footer).toContainText(`© ${new Date().getFullYear()} Telecalling CRM. All rights reserved.`);
+    await expect(footer).toContainText(/Developed by Nexzware\s*·\s*Contact support/); await expect(footer).not.toContainText(/Tech ?Works/i);
+    await expect(footer.getByRole('link', { name: 'Nexzware', exact: true })).toHaveAttribute('href', 'https://nexzware.com/');
+    await expect(footer.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact');
     await noBrokenImages(page);
     await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     await expect(side.locator('img[src*="telecalling-crm-icon"]')).toBeVisible();

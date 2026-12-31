@@ -3,7 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import { analytics, assistant, branding, campaigns, globalSearch, invalid, messaging, org, people, quality, sales, sha256, type Ctx } from '@nexzware/domain';
 import { resolveRange, type CAMPAIGN_STATUSES } from '@nexzware/shared';
-import { aiCallInput, reassignInput, sourceInput, sourceUpdate, aiCommandInput, analyticsQuery, auditQuery, campaignInput, campaignLeadsInput, campaignStatusInput, criteriaInput, employeeInput, integrationInput, organizationInput, orgSettings, pageQuery, presenceInput, rangeQuery, reportQuery, reviewInput, rolePermissionsInput, sendMessageInput, shiftInput, suppressionInput, targetsInput, teamInput, templateInput, z, type AnalyticsQuery, type OrgSettings } from '@nexzware/validation';
+import { aiCallInput, reassignInput, sourceInput, sourceUpdate, aiCommandInput, analyticsQuery, auditQuery, campaignInput, campaignLeadsInput, campaignStatusInput, criteriaInput, employeeInput, integrationInput, organizationInput, orgSettings, pageQuery, presenceInput, rangeQuery, reportQuery, reviewInput, rolePermissionsInput, sendMessageInput, shiftInput, statusInput, suppressionInput, targetsInput, teamInput, templateInput, z, type AnalyticsQuery, type OrgSettings } from '@nexzware/validation';
 import type { Response } from 'express';
 import { C, Limit, MIME, RUNTIME, sendFile, ZBody, ZQuery, type Runtime } from '../http';
 
@@ -56,6 +56,8 @@ export class PeopleController {
   @Get('employees') employees(@C() c: Ctx, @ZQuery(peopleQuery) q: O<typeof peopleQuery>) { return people.employees(c, q); }
   @Post('employees') create(@C() c: Ctx, @ZBody(employeeInput) b: O<typeof employeeInput>) { return people.saveEmployee(c, b); }
   @Put('employees/:id') update(@C() c: Ctx, @Param('id') id: string, @ZBody(employeeInput) b: O<typeof employeeInput>) { return people.saveEmployee(c, b, id); }
+  @Post('employees/:id/status') async status(@C() c: Ctx, @Param('id') id: string, @ZBody(statusInput) b: { isActive: boolean }) { return people.setEmployeeStatus(c, id, b.isActive); }
+  @Delete('employees/:id') removeEmployee(@C() c: Ctx, @Param('id') id: string) { return people.removeEmployee(c, id); }
   @Post('employees/:id/hand-over') handOver(@C() c: Ctx, @Param('id') id: string, @ZBody(reassignInput) b: { userId: string }) { return people.handOver(c, id, b.userId); }
   @Put('employees/:id/targets') async targets(@C() c: Ctx, @Param('id') id: string, @ZBody(targetsInput) b: O<typeof targetsInput>) { await people.setTargets(c, id, b); return { ok: true }; }
   @Get('roles') roles(@C() c: Ctx) { return people.roles(c); }

@@ -47,12 +47,14 @@ const targetText = (t: { dailyCalls?: number | null; monthlyConversions?: number
   [t.dailyCalls != null && `${t.dailyCalls} calls a day`, t.monthlyConversions != null && `${t.monthlyConversions} conversions a month`, t.monthlyRevenue != null && `₹${t.monthlyRevenue.toLocaleString('en-IN')} revenue a month`].filter(Boolean).join(', ');
 export async function saveEmployee(ctx: Ctx, input: z.output<typeof employeeInput>, id?: string) {
   need(ctx, 'employees.manage');
+  if (id) await manageable(ctx, id); // a Super Admin account can be edited only by a Super Admin
   await assertRefs(ctx, input);
   if (input.managerId) await requireUser(ctx, input.managerId);
   const role = await ctx.db.role.findFirstOrThrow({ where: { id: input.roleId } });
   // Only someone who can edit roles may hand out the Super Admin role.
   if (role.key === 'SUPER_ADMIN') need(ctx, 'roles.manage');
   if (id === ctx.user.id && (!input.isActive || role.key !== ctx.user.role)) throw conflict('You cannot deactivate yourself or change your own role.');
+  if (id && (!input.isActive || role.key !== 'SUPER_ADMIN')) await keepAnAdmin(ctx, id);
   const temporary = id || input.password ? null : `Nx-${randomToken(9)}1`;
   const user = await uniq(() => inTx(ctx, async (c) => {
     const data = { name: input.name, email: input.email.toLowerCase(), phone: normalizePhone(input.phone), roleId: input.roleId, isActive: input.isActive };
@@ -61,7 +63,7 @@ export async function saveEmployee(ctx: Ctx, input: z.output<typeof employeeInpu
     if (id && !before) throw notFound('Employee');
     const u = id ? await c.db.user.update({ where: { id }, data: { ...data, ...(hash ? { passwordHash: hash } : {}) } }) : await c.db.user.create({ data: { ...data, organizationId: c.orgId, passwordHash: hash! } });
     if (id && (!input.isActive || hash)) await c.db.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: c.now } });
-    const e = { department: input.department, managerId: input.managerId, shiftId: input.shiftId, joiningDate: input.joiningDate ? new Date(input.joiningDate) : null, languages: input.languages, locations: input.locations, serviceIds: input.serviceIds };
+    const e = { department: input.department, designation: input.designation, managerId: input.managerId, shiftId: input.shiftId, joiningDate: input.joiningDate ? new Date(input.joiningDate) : null, languages: input.languages, locations: input.locations, serviceIds: input.serviceIds };
     await c.db.employee.upsert({ where: { userId: u.id }, create: { ...e, organizationId: c.orgId, userId: u.id, code: await nextCode(c, 'employee') }, update: e });
     if (input.teamId) await c.db.teamMember.upsert({ where: { userId: u.id }, create: { organizationId: c.orgId, userId: u.id, teamId: input.teamId }, update: { teamId: input.teamId } });
     else await c.db.teamMember.deleteMany({ where: { userId: u.id } });
@@ -79,6 +81,60 @@ export async function saveEmployee(ctx: Ctx, input: z.output<typeof employeeInpu
     return u;
   }), 'Another account already uses this email.', 'email');
   return { id: user.id, temporaryPassword: temporary };
+}
+/** Refuses a change that would leave the organization without an active Super Admin. */
+async function keepAnAdmin(ctx: Ctx, userId: string) {
+  const u = await ctx.db.user.findFirst({ where: { id: userId }, select: { isActive: true, role: { select: { key: true } } } });
+  if (!u?.isActive || u.role.key !== 'SUPER_ADMIN') return;
+  const others = await ctx.db.user.count({ where: { id: { not: userId }, isActive: true, role: { key: 'SUPER_ADMIN' } } });
+  if (!others) throw conflict('This is the last active Super Admin. Make someone else a Super Admin first.');
+}
+/** Can this person change the account? Only a Super Admin may change another Super Admin. */
+async function manageable(ctx: Ctx, id: string) {
+  need(ctx, 'employees.manage');
+  const u = await ctx.db.user.findFirst({ where: { id }, include: { role: true } });
+  if (!u) throw notFound('Employee');
+  if (u.role.key === 'SUPER_ADMIN' && ctx.user.role !== 'SUPER_ADMIN') throw conflict('Only a Super Admin can change a Super Admin account.');
+  return u;
+}
+/** Activates or deactivates an account. Deactivating signs the person out everywhere; their history is kept. */
+export async function setEmployeeStatus(ctx: Ctx, id: string, isActive: boolean) {
+  const u = await manageable(ctx, id);
+  if (id === ctx.user.id) throw conflict('You cannot deactivate yourself.');
+  if (!isActive) await keepAnAdmin(ctx, id);
+  if (!isActive && (await openCall(ctx, id))) throw conflict(`${u.name} is on a call. Try again when the call is finished.`);
+  await inTx(ctx, async (c) => {
+    await c.db.user.update({ where: { id }, data: { isActive } });
+    if (!isActive) { await c.db.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: c.now } }); await setPresence(c, id, 'OFFLINE'); }
+    await audit(c, isActive ? 'employee.activated' : 'employee.deactivated', 'User', id, { isActive: u.isActive }, { isActive });
+  });
+  return { ok: true };
+}
+/**
+ * Deletes an account that has no history (for example one added by mistake). Anyone with open work must hand it over
+ * first; anyone with calls, enquiries, follow-ups, conversions, attendance or audit entries is deactivated instead,
+ * so reports and audit logs stay complete.
+ */
+export async function removeEmployee(ctx: Ctx, id: string) {
+  const u = await manageable(ctx, id);
+  if (id === ctx.user.id) throw conflict('You cannot delete your own account.');
+  await keepAnAdmin(ctx, id);
+  const [openLeads, openFollowUps] = await Promise.all([
+    ctx.db.lead.count({ where: { assignedToId: id, archivedAt: null, status: { notIn: ['CONVERTED', 'CLOSED', 'NOT_INTERESTED'] } } }),
+    ctx.db.followUp.count({ where: { assignedToId: id, status: { in: [...OPEN_FU] } } }),
+  ]);
+  if (openLeads || openFollowUps) throw conflict(`${u.name} still has ${openLeads} open enquiries and ${openFollowUps} open follow-ups. Hand them over first.`);
+  const history = (await Promise.all([
+    ctx.db.callLog.count({ where: { userId: id } }), ctx.db.lead.count({ where: { OR: [{ assignedToId: id }, { createdById: id }] } }), ctx.db.followUp.count({ where: { OR: [{ assignedToId: id }, { createdById: id }] } }),
+    ctx.db.deal.count({ where: { ownerId: id } }), ctx.db.callDisposition.count({ where: { byUserId: id } }), ctx.db.attendance.count({ where: { userId: id } }), ctx.db.auditLog.count({ where: { actorId: id } }),
+    ctx.db.leadAssignment.count({ where: { OR: [{ fromUserId: id }, { toUserId: id }, { byUserId: id }] } }),
+  ])).reduce((a, b) => a + b, 0);
+  if (history) throw conflict(`${u.name} has calls, enquiries or other history in the CRM. Deactivate the account instead, so reports and audit logs stay complete.`);
+  await inTx(ctx, async (c) => {
+    await c.db.user.delete({ where: { id } });
+    await audit(c, 'employee.deleted', 'User', id, { name: u.name, email: u.email, role: u.role.key }, undefined);
+  });
+  return { ok: true };
 }
 export const roles = (ctx: Ctx) => ctx.db.role.findMany({ select: { id: true, key: true, name: true }, orderBy: { createdAt: 'asc' } });
 export const shifts = (ctx: Ctx) => ctx.db.shift.findMany({ orderBy: { startTime: 'asc' } });

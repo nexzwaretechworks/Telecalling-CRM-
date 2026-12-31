@@ -1,11 +1,11 @@
 'use client';
-import { Avatar, Button, cn, Popover } from '@nexzware/ui';
-import { ArrowUpRight, CornerUpRight, Mic, MicOff, Pause, Phone, PhoneIncoming, PhoneOff, Play } from 'lucide-react';
+import { Avatar, Button, cn, Dialog, Popover } from '@nexzware/ui';
+import { ArrowUpRight, CornerUpRight, Mic, MicOff, Pause, Phone, PhoneIncoming, PhoneOff, Play, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api, useAct, useDirectory, useMe } from '@/lib/api';
-import { useCallSeconds, useControl } from '@/lib/desk';
+import { useCallSeconds, useControl, useDesk, useDismissCall } from '@/lib/desk';
 import { formatDuration, label } from '@/lib/format';
 import type { ActiveCall } from '@/lib/types';
 
@@ -35,9 +35,12 @@ export function TransferButton({ call, className }: { call: ActiveCall; classNam
 /** Keeps the running call in view on every page except the Call Desk itself. */
 export function ActiveCallBar({ call, skew }: { call: ActiveCall | null; skew: number }) {
   const path = usePathname(), ctl = useControl(), { data: me } = useMe(), sec = useCallSeconds(call, skew);
+  const dismiss = useDismissCall(), [confirm, setConfirm] = useState(false), drafts = useDesk((s) => s.drafts);
   if (!call || path.startsWith('/call-desk') || (call.direction === 'INBOUND' && call.state === 'RINGING')) return null;
   const cap = me?.telephony.capabilities, act = (action: Parameters<typeof ctl.mutate>[0]['action']) => ctl.mutate({ id: call.id, action });
-  const talking = call.state === 'CONNECTED' || call.state === 'ON_HOLD', done = call.state === 'AFTER_CALL_WORK', href = `/call-desk?lead=${call.leadId}`;
+  const talking = call.state === 'CONNECTED' || call.state === 'ON_HOLD', done = call.state === 'AFTER_CALL_WORK', href = call.leadId ? `/call-desk?lead=${call.leadId}` : '/call-desk';
+  const draft = call.leadId ? drafts[call.leadId] : undefined, unsaved = !!(draft && (draft.notes?.trim() || draft.outcome));
+  const close = () => dismiss.mutate(call.id, { onSuccess: () => { setConfirm(false); if (call.leadId) useDesk.getState().clearDraft(call.leadId); } });
   return (
     <div role="region" aria-label="Current call" className="bg-navy text-white">
       <div className="mx-auto flex max-w-[1800px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 lg:px-6">
@@ -49,9 +52,13 @@ export function ActiveCallBar({ call, skew }: { call: ActiveCall | null; skew: n
           {talking && <><Button variant="glass" size="icon-sm" aria-label={call.muted ? 'Unmute' : 'Mute'} title={cap?.mute ? undefined : cap?.note} disabled={!cap?.mute || call.state !== 'CONNECTED'} onClick={() => act(call.muted ? 'unmute' : 'mute')}>{call.muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}</Button>
             <Button variant="glass" size="icon-sm" aria-label={call.state === 'ON_HOLD' ? 'Resume' : 'Hold'} title={cap?.hold ? undefined : cap?.note} disabled={!cap?.hold} onClick={() => act(call.state === 'ON_HOLD' ? 'resume' : 'hold')}>{call.state === 'ON_HOLD' ? <Play className="size-4" /> : <Pause className="size-4" />}</Button></>}
           {!done && <Button variant="danger" size="sm" disabled={!cap?.hangup || ctl.isPending} title={cap?.hangup ? undefined : cap?.note} onClick={() => act('end')}><PhoneOff className="size-4" />End</Button>}
-          <Link href={href} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-white px-3 text-[13px] font-medium text-[#0b1f46]">{done ? 'Save outcome' : 'Open Call Desk'}<ArrowUpRight className="size-4" /></Link>
+          {(!done || call.leadId) && <Link href={href} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-white px-3 text-[13px] font-medium text-[#0b1f46]">{done ? 'Save outcome' : 'Open Call Desk'}<ArrowUpRight className="size-4" /></Link>}
+          {done && <Button variant="glass" size="icon-sm" aria-label="Close ended call" title="Close without saving an outcome" disabled={dismiss.isPending} onClick={() => (unsaved || call.leadId ? setConfirm(true) : close())}><X className="size-4" /></Button>}
         </div>
       </div>
+      <Dialog open={confirm} onOpenChange={setConfirm} title="Close this call without an outcome?"
+        description={unsaved ? 'Your unsaved outcome notes for this call will be discarded.' : 'The call stays in the call history, but no outcome will be recorded for it.'}
+        footer={<><Button variant="outline" onClick={() => setConfirm(false)}>Keep it</Button><Button variant="danger" loading={dismiss.isPending} onClick={close}>Close call</Button></>} />
     </div>
   );
 }

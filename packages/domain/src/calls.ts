@@ -24,6 +24,30 @@ export async function active(ctx: Ctx) {
   return c ? { ...presentCall(ctx, c), serverNow: ctx.now } : null;
 }
 
+/**
+ * The one place that closes after-call work without an outcome: used when the agent dismisses the call and when the
+ * enquiry behind it is deleted. Only calls waiting for an outcome are touched; live calls are never closed here.
+ * Each agent is set available again and their open tabs are told to refresh.
+ */
+export async function closeWrapUps(c: Ctx, where: Prisma.CallLogWhereInput, note: string) {
+  const rows = await c.db.callLog.findMany({ where: { AND: [where, { state: 'AFTER_CALL_WORK' }] }, select: { id: true, userId: true, direction: true } });
+  if (!rows.length) return 0;
+  await c.db.callLog.updateMany({ where: { id: { in: rows.map((r) => r.id) }, state: 'AFTER_CALL_WORK' }, data: { state: 'ENDED', lastEventAt: c.now, failureReason: note } });
+  for (const r of rows) {
+    await setPresence(c, r.userId, 'AVAILABLE');
+    if (r.userId) await realtime(c, { userId: r.userId }, 'call.updated', { id: r.id, state: 'ENDED', direction: r.direction });
+  }
+  return rows.length;
+}
+/** Closes the agent's ended call without an outcome. A call still in progress must be ended first. */
+export async function dismiss(ctx: Ctx, id: string) {
+  need(ctx, 'calls.make');
+  const call = await mine(ctx, id);
+  if (LIVE_CALL_STATES.includes(call.state)) throw conflict('End the call before closing it.');
+  if (call.state === 'AFTER_CALL_WORK') await inTx(ctx, (c) => closeWrapUps(c, { id, userId: ctx.user.id! }, 'Closed without an outcome'));
+  return active(ctx);
+}
+
 export async function checkEligibility(ctx: Ctx, lead: Prisma.LeadGetPayload<{ include: { campaign: true } }>, callType: string) {
   const s = ctx.settings.calling, warnings: string[] = [];
   if (lead.archivedAt) throw conflict('This enquiry is archived.');

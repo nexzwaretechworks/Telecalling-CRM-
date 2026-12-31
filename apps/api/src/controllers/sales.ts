@@ -2,7 +2,7 @@ import { Controller, Delete, Get, Param, Patch, Post, Put, Query, Res, UploadedF
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { deals, documents, invalid, sales, support, type Ctx } from '@nexzware/domain';
-import { customerUpdate, dealInput, dealUpdate, moveDealInput, noteInput, pageQuery, paymentInput, quotationInput, rangeQuery, serviceInput, ticketInput, ticketUpdate, z } from '@nexzware/validation';
+import { customerUpdate, dealInput, dealUpdate, moveDealInput, noteInput, pageQuery, paymentInput, quotationInput, rangeQuery, serviceInput, statusInput, ticketInput, ticketUpdate, z } from '@nexzware/validation';
 import type { Response } from 'express';
 import { C, MIME, sendFile, ZBody, ZQuery } from '../http';
 
@@ -30,6 +30,8 @@ export class ServicesController {
   @Get() list(@C() c: Ctx, @Query('all') all?: string) { return sales.services(c, all === 'true'); }
   @Post() create(@C() c: Ctx, @ZBody(serviceInput) b: O<typeof serviceInput>) { return sales.saveService(c, b); }
   @Put(':id') update(@C() c: Ctx, @Param('id') id: string, @ZBody(serviceInput) b: O<typeof serviceInput>) { return sales.saveService(c, b, id); }
+  @Post(':id/status') status(@C() c: Ctx, @Param('id') id: string, @ZBody(statusInput) b: { isActive: boolean }) { return sales.setServiceStatus(c, id, b.isActive); }
+  @Delete(':id') remove(@C() c: Ctx, @Param('id') id: string) { return sales.removeService(c, id); }
   @ApiConsumes('multipart/form-data') @Post(':id/brochure') @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024, files: 1 } })) uploadBrochure(@C() c: Ctx, @Param('id') id: string, @UploadedFile() f?: Express.Multer.File) { if (!f) throw invalid('Choose a PDF file.', 'file'); return sales.uploadBrochure(c, id, f.originalname, f.buffer); }
   @Delete(':id/brochure') removeBrochure(@C() c: Ctx, @Param('id') id: string) { return sales.removeBrochure(c, id); }
   @Get(':id/brochure') async brochure(@C() c: Ctx, @Param('id') id: string, @Res() res: Response) { const f = await documents.courseBrochure(c, id); sendFile(res, f.name, MIME.pdf, f.data, true); }

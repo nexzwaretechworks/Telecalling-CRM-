@@ -9,7 +9,7 @@ import type { ActiveCall } from './types';
 export interface Draft { outcome: Outcome; notes: string; day: string; time: string; priority: Priority; remind: boolean; reason: string; value: string; language: string; duration: string; ownerId: string; location: string }
 interface DeskState {
   drafts: Record<string, Partial<Draft>>; last: { id: string; leadId: string } | null; scenario: Scenario;
-  setDraft: (leadId: string, d: Partial<Draft>) => void; clearDraft: (leadId: string) => void; setLast: (l: DeskState['last']) => void; setScenario: (s: Scenario) => void; reset: () => void;
+  setDraft: (leadId: string, d: Partial<Draft>) => void; clearDraft: (leadId: string) => void; setLast: (l: DeskState['last']) => void; forgetLeads: (leadIds: string[]) => void; setScenario: (s: Scenario) => void; reset: () => void;
 }
 export type Scenario = 'answer' | 'no_answer' | 'busy' | 'fail';
 /** Unsaved Call Desk work. It lives in this tab only, survives page changes and reloads, and is cleared at sign-out. */
@@ -17,7 +17,9 @@ export const useDesk = create<DeskState>()(persist((set) => ({
   drafts: {}, last: null, scenario: 'answer',
   setDraft: (leadId, d) => set((s) => ({ drafts: { ...s.drafts, [leadId]: { ...s.drafts[leadId], ...d } } })),
   clearDraft: (leadId) => set((s) => { const drafts = { ...s.drafts }; delete drafts[leadId]; return { drafts }; }),
-  setLast: (last) => set({ last }), setScenario: (scenario) => set({ scenario }), reset: () => set({ drafts: {}, last: null, scenario: 'answer' }),
+  setLast: (last) => set({ last }),
+  // Deleted enquiries: drop their unsaved outcome drafts and the remembered last call, so nothing stale comes back.
+  forgetLeads: (ids) => set((s) => { const drafts = { ...s.drafts }; for (const id of ids) delete drafts[id]; return { drafts, last: s.last && ids.includes(s.last.leadId) ? null : s.last }; }), setScenario: (scenario) => set({ scenario }), reset: () => set({ drafts: {}, last: null, scenario: 'answer' }),
 }), { name: 'nx-desk', storage: createJSONStorage(() => sessionStorage), partialize: (s) => ({ drafts: s.drafts, last: s.last, scenario: s.scenario }) as DeskState }));
 
 const WAITING = ['DIALING', 'RINGING', 'TRANSFERRING'];
@@ -37,6 +39,7 @@ export function useCallSeconds(call: ActiveCall | null, skew: number) {
 }
 export type Control = 'mute' | 'unmute' | 'hold' | 'resume' | 'end' | 'accept' | 'decline';
 const refresh = ['calls', 'call-desk', 'me'];
+export const useDismissCall = () => useAct<string, { call: ActiveCall | null }>((id) => api(`calls/${id}/dismiss`, { method: 'POST' }), { refresh, ok: 'Call closed' });
 export const useControl = () => useAct<{ id: string; action: Control }, { call: ActiveCall | null }>(({ id, action }) => api(`calls/${id}/${action}`, { method: 'POST' }), { refresh });
 export const useStartCall = () => useAct<{ leadId: string; callType?: 'PROMOTIONAL' | 'SERVICE' }, { id: string; warnings: string[] }>(
   ({ leadId, callType }) => api('calls', { body: { leadId, callType, idempotencyKey: crypto.randomUUID(), scenario: useDesk.getState().scenario } }),

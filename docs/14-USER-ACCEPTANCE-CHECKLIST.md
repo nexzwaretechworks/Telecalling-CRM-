@@ -7,7 +7,7 @@ Tester: ____________  Role: ____________  Date: ____________  Device / browser: 
 ## Sign-in and accounts (administrator)
 - [ ] Sign in; turn on two-step verification in Profile; sign out and in again with the code
 - [ ] Settings → Company: name, logo, address, phone, email are right on screen and on a quotation PDF
-- [ ] Footer reads "Developed by Nexzware TechWorks"; Contact & support shows https://nexzware.com/, +91 97910 70214, hello@nexzware.com and the Aminjikarai address
+- [ ] Footer reads "Developed by Nexzware · Contact support" (Nexzware links to https://nexzware.com/); Contact & support shows https://nexzware.com/, +91 97910 70214, hello@nexzware.com and the Aminjikarai address
 - [ ] Employees: add a telecaller with a role and a team; they can sign in
 - [ ] Forgot password: the request reaches the administrator, who creates a reset link; the link works once
 - [ ] Settings → Roles: decide whether telecallers may see full phone numbers (open decision, [07](07-ROLE-PERMISSION-MATRIX.md))

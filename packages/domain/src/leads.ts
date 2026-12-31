@@ -1,10 +1,11 @@
 import { formatDayTime } from '@nexzware/shared';
 import { brand, docBrand } from './brand';
 import { isUniqueViolation, Prisma, type Lead } from '@nexzware/database';
-import { dateKey, normalizePhone, resolveRange, type AssignMethod, type LeadStatus } from '@nexzware/shared';
+import { dateKey, LIVE_CALL_STATES, normalizePhone, resolveRange, type AssignMethod, type LeadStatus } from '@nexzware/shared';
 import type { assignInput, bulkStatusInput, LeadQuery, leadInput, leadUpdate, mergeInput } from '@nexzware/validation';
 import type { z } from 'zod';
 import { activity, assertRefs, audit, can, conflict, forbidden, inTx, invalid, leadScope, need, nextCode, notFound, notify, page, paging, realtime, requireUser, showPhone, userFilter, userLite, visibleUsers, type Ctx } from './core';
+import { closeWrapUps } from './calls';
 import { toCsv, toPdf, toXlsx } from './exporters';
 import { addFollowUp, closeAllForLead, handTo, OPEN_FU, refreshLeadNext } from './followups';
 import { CALL_TIMES, CONTACT_METHODS, PRIORITY_LABELS, STATUS_LABELS } from '@nexzware/shared';
@@ -255,6 +256,11 @@ export async function remove(ctx: Ctx, ids: string[]) {
     const leadIds = rows.map((r) => r.id);
     const kept = await c.db.lead.findMany({ where: { id: { in: leadIds }, OR: [{ deals: { some: {} } }, { quotations: { some: {} } }, { admission: { isNot: null } }] }, select: { name: true } });
     if (kept.length) throw conflict(`${kept.map((k) => k.name).join(', ')} ${kept.length === 1 ? 'has' : 'have'} a conversion, quotation or admission and cannot be deleted. Archive instead.`);
+    // A call still in progress keeps its enquiry: it must be ended first. Ended calls waiting for an outcome are closed,
+    // so nobody is left with a call bar (and a blocked dialer) for an enquiry that no longer exists.
+    const live = await c.db.callLog.findMany({ where: { leadId: { in: leadIds }, state: { in: LIVE_CALL_STATES } }, select: { lead: { select: { name: true } } } });
+    if (live.length) throw conflict(`${[...new Set(live.map((l) => l.lead?.name))].join(', ')} ${live.length === 1 ? 'is' : 'are'} on a call. End the call before deleting the enquiry.`);
+    await closeWrapUps(c, { leadId: { in: leadIds } }, 'Enquiry deleted before the outcome was saved');
     const attachments = await c.db.attachment.findMany({ where: { leadId: { in: leadIds } }, select: { id: true, storageKey: true } });
     await c.db.attachment.updateMany({ where: { previousId: { in: attachments.map((a) => a.id) } }, data: { previousId: null } });
     // Follow-up history is append-only; deleting the enquiry is the one sanctioned purge, limited to this transaction.

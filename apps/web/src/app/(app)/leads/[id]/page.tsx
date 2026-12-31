@@ -13,6 +13,7 @@ import { AssignDialog } from '@/components/lead-actions';
 import { MessageDialog } from '@/components/message-dialog';
 import { NoteView } from '@/components/note-editor';
 import { Timeline } from '@/components/timeline';
+import { useDesk } from '@/lib/desk';
 import { api, fieldErrors, useAct, useCan, useFilters, useGet, useLookups, useMe } from '@/lib/api';
 import { BATCH_NAME, dialable, fmtDate, fmtDateTime, fmtRelative, fmtShort, formatINR, isMasked, label, MODE_NAME, statusName, tone, typeName } from '@/lib/format';
 import { useQuick } from '@/lib/quick';
@@ -28,7 +29,7 @@ export default function LeadPage() {
   const tab = (TABS.some(([k]) => k === f.tab) ? f.tab : 'overview') as Tab;
   const { data: l, error } = useGet<LeadDetail>(`leads/${id}`), { data: p } = useGet<StudentProfile>(l?.studentId ? `students/${l.studentId}` : null);
   const [dialog, setDialog] = useState<'edit' | 'follow' | 'assign' | 'message' | 'consent' | 'record' | 'erase' | 'status' | 'convert' | null>(null), close = () => setDialog(null);
-  const del = useAct(() => api('leads/delete', { body: { leadIds: [id] } }), { ok: 'Enquiry deleted', refresh: ['leads', 'call-desk', 'dashboard'], onOk: () => router.push('/leads') });
+  const del = useAct(() => api('leads/delete', { body: { leadIds: [id] } }), { ok: 'Enquiry deleted', refresh: ['leads', 'call-desk', 'dashboard', 'calls', 'me', 'follow-ups', 'calendar'], onOk: () => { useDesk.getState().forgetLeads([id]); router.push('/leads'); } });
   const archive = useAct(() => api('leads/archive', { body: { leadIds: [id] } }), { ok: 'Enquiry archived', refresh: ['leads'], onOk: () => router.push('/leads') });
   if (error) return <Card><ErrorState message={error.message} /></Card>;
   if (!l) return <div className="space-y-3"><Skeleton className="h-28" /><Skeleton className="h-96" /></div>;

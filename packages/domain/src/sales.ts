@@ -7,12 +7,20 @@ import { activity, assertRefs, audit, conflict, inTx, invalid, need, nextDocNumb
 import { getLead } from './leads';
 
 // ---- services catalog -----------------------------------------------------
-export const services = (ctx: Ctx, all = false) => ctx.db.service.findMany({ where: all ? {} : { isActive: true }, orderBy: { name: 'asc' } });
+const LINKS = { leads: true, deals: true, admissions: true, quotationItems: true, campaigns: true } as const;
+/** Active items only, for pickers; with all, the full catalog with how many records use each item (for the admin page). */
+export const services = (ctx: Ctx, all = false) => all
+  ? ctx.db.service.findMany({ include: { _count: { select: LINKS } }, orderBy: { name: 'asc' } })
+  : ctx.db.service.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
 export async function saveService(ctx: Ctx, input: z.output<typeof serviceInput>, id?: string) {
   need(ctx, 'settings.manage');
   if (id && !(await ctx.db.service.findFirst({ where: { id } }))) throw notFound('Product / Service');
   const data = { ...input, upcomingBatchAt: input.upcomingBatchAt ? zonedToUtc(input.upcomingBatchAt, '00:00', ctx.tz) : input.upcomingBatchAt };
   if (input.discountedFee != null && input.discountedFee > input.unitPrice) throw invalid('The discounted price cannot be more than the list price.', 'discountedFee');
+  // Duplicates are checked without regard to letter case, so "CRM Setup" and "crm setup" are not both created.
+  const other = id ? { id: { not: id } } : {};
+  if (await ctx.db.service.findFirst({ where: { ...other, name: { equals: input.name, mode: 'insensitive' } }, select: { id: true } })) throw invalid('A product / service with this name already exists.', 'name');
+  if (input.code && (await ctx.db.service.findFirst({ where: { ...other, code: { equals: input.code, mode: 'insensitive' } }, select: { id: true } }))) throw invalid('Another product / service already uses this code.', 'code');
   try {
     const s = id ? await ctx.db.service.update({ where: { id }, data }) : await ctx.db.service.create({ data: { ...data, organizationId: ctx.orgId } });
     await audit(ctx, id ? 'service.updated' : 'service.created', 'Service', s.id, undefined, s);
@@ -40,6 +48,30 @@ export async function removeBrochure(ctx: Ctx, id: string) {
   if (!s) throw notFound('Product / Service');
   if (s.brochureKey) await ctx.deps.storage.remove(s.brochureKey).catch(() => undefined);
   await ctx.db.service.update({ where: { id }, data: { brochureKey: null, brochureName: null } });
+  return { ok: true };
+}
+
+/** Offers an item on new enquiries again, or stops offering it. Existing enquiries, conversions and quotations keep it. */
+export async function setServiceStatus(ctx: Ctx, id: string, isActive: boolean) {
+  need(ctx, 'settings.manage');
+  const s = await ctx.db.service.findFirst({ where: { id } });
+  if (!s) throw notFound('Product / Service');
+  const after = await ctx.db.service.update({ where: { id }, data: { isActive } });
+  await audit(ctx, isActive ? 'service.activated' : 'service.deactivated', 'Service', id, { isActive: s.isActive }, { isActive });
+  return after;
+}
+/** Deletes an item nobody has used. Items on enquiries, conversions, quotations or campaigns are kept for history: deactivate them instead. */
+export async function removeService(ctx: Ctx, id: string) {
+  need(ctx, 'settings.manage');
+  const s = await ctx.db.service.findFirst({ where: { id }, include: { _count: { select: LINKS } } });
+  if (!s) throw notFound('Product / Service');
+  const n = s._count, used = n.leads + n.deals + n.admissions + n.quotationItems + n.campaigns;
+  if (used) throw conflict(`${s.name} is used on ${[n.leads && `${n.leads} enquir${n.leads === 1 ? 'y' : 'ies'}`, n.deals + n.admissions && `${n.deals + n.admissions} conversion${n.deals + n.admissions === 1 ? '' : 's'}`, n.quotationItems && `${n.quotationItems} quotation line${n.quotationItems === 1 ? '' : 's'}`, n.campaigns && `${n.campaigns} campaign${n.campaigns === 1 ? '' : 's'}`].filter(Boolean).join(', ')}. Deactivate it instead, so that history is kept.`);
+  await inTx(ctx, async (c) => {
+    await c.db.service.delete({ where: { id } });
+    await audit(c, 'service.deleted', 'Service', id, { name: s.name, code: s.code, kind: s.kind }, undefined);
+  });
+  if (s.brochureKey) await ctx.deps.storage.remove(s.brochureKey).catch(() => undefined);
   return { ok: true };
 }
 

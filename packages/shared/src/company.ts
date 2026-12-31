@@ -1,5 +1,5 @@
 /** The fixed development credit. Not editable in Settings: an organization renaming itself must not change who built the product. */
-export const DEVELOPER = { name: 'Nexzware TechWorks', website: 'https://nexzware.com/' } as const;
+export const DEVELOPER = { name: 'Nexzware', website: 'https://nexzware.com/' } as const;
 
 /** The company's own details. Used only as defaults: administrators change them in Settings → Company. */
 export const COMPANY = {

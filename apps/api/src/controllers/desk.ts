@@ -26,6 +26,7 @@ export class CallsController {
   @Post(':id/transfer') async transfer(@C() c: Ctx, @Param('id') id: string, @ZBody(transferInput) b: { userId: string }) { return { call: await calls.transfer(c, id, b.userId) }; }
   /** Returns a link that works for five minutes, so that recording addresses cannot be shared. */
   @Get(':id/recording') async recording(@C() c: Ctx, @Param('id') id: string) { const r = await calls.recording(c, id); return { url: `/api/v1/recordings/${signPayload({ r: r.id, o: c.orgId }, 300)}`, isSimulated: r.isSimulated }; }
+  @Post(':id/dismiss') async dismiss(@C() c: Ctx, @Param('id') id: string) { return { call: await calls.dismiss(c, id) }; }
   @Post(':id/:action') async control(@C() c: Ctx, @Param('id') id: string, @Param('action') a: string) {
     if (!['mute', 'unmute', 'hold', 'resume', 'end', 'accept', 'decline'].includes(a)) throw new DomainError(404, 'NOT_FOUND', 'Unknown call control.');
     return { call: await calls.control(c, id, a as calls.Control) };
