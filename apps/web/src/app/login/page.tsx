@@ -59,7 +59,7 @@ export default function Login() {
       <CrystalBackground />
       <div className="nx-login-fade relative z-10 w-full max-w-[460px]">
         {/* A soft white halo behind the column keeps the footer text readable where the cylinders pass underneath. */}
-        <div aria-hidden className="pointer-events-none absolute -inset-x-20 -top-12 -bottom-32 -z-10 bg-[radial-gradient(closest-side,rgba(248,250,252,0.94)_62%,rgba(248,250,252,0))]" />
+        <div aria-hidden className="pointer-events-none absolute -inset-x-20 -top-12 -bottom-32 -z-10 bg-[radial-gradient(closest-side,rgba(248,250,252,0.7)_55%,rgba(248,250,252,0))]" />
         {/* Larger logo on wider screens; the phone size still fits a 320px-wide screen. */}
         <div className="mb-6 flex justify-center sm:mb-8">
           <AppLogo logo={brand.logo} productName={brand.productName} height={50} theme="light" className="sm:hidden" />

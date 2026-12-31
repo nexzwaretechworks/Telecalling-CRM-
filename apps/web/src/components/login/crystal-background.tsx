@@ -58,6 +58,8 @@ export function CrystalBackground() {
         {mode === '3d' && <div className={`absolute inset-0 transition-opacity duration-1000 ease-out ${shown ? 'opacity-100' : 'opacity-0'}`}><CrystalWave paused={paused} onReady={onReady} onFail={onFail} /></div>}
         {/* Soft studio light from the upper left, over both the image and the 3D scene. */}
         <div className="absolute inset-0 bg-[radial-gradient(55%_45%_at_0%_0%,rgba(255,255,255,0.85),rgba(255,255,255,0)_70%)]" />
+        {/* Soft light beams falling from the upper left. */}
+        <div className="absolute inset-0 opacity-70 mix-blend-screen bg-[linear-gradient(118deg,rgba(255,255,255,0)_6%,rgba(255,255,255,0.75)_11%,rgba(255,255,255,0)_17%,rgba(255,255,255,0)_21%,rgba(255,255,255,0.55)_25%,rgba(255,255,255,0)_31%,rgba(255,255,255,0)_36%,rgba(255,255,255,0.4)_40%,rgba(255,255,255,0)_46%)]" />
       </div>
       {mode === '3d' && (
         <button type="button" onClick={toggle} aria-pressed={paused}

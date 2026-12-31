@@ -17,19 +17,22 @@ import * as THREE from 'three';
 const REF_W = 1672, REF_H = 941;
 type Key = readonly [x: number, y: number, r: number, h: number]; // base point, radius and visible height, in reference px
 
-/** Bottom-left row: the large cylinders, getting smaller towards the centre. Placed exactly. */
-const ROW: Key[] = [
-  [57, 885, 56, 380], [168, 884, 50, 300], [268, 882, 46, 245], [362, 880, 42, 195], [450, 878, 38, 160], [528, 875, 33, 120],
-  [597, 872, 28, 86], [660, 870, 25, 72], [718, 868, 22, 58], [770, 866, 19, 46], [818, 864, 16, 34], [860, 862, 13, 24], [900, 860, 9, 14],
+/** Front row along the bottom left: the largest cylinders, getting shorter towards the card. */
+const FRONT: Key[] = [
+  [27, 845, 28, 415], [90, 865, 31, 345], [158, 880, 33, 300], [225, 892, 35, 237], [297, 897, 35, 180], [370, 897, 35, 122], [440, 892, 34, 77], [508, 885, 30, 28],
 ];
-/** The long wave: up the left side, along the top through the centre, rising to the upper right. Cylinders are spaced along it. */
-const WAVE: Key[] = [
-  [245, 565, 14, 62], [215, 530, 15, 70], [180, 495, 15, 72], [140, 455, 15, 78], [100, 420, 15, 85], [62, 395, 14, 80], [45, 360, 14, 90],
-  [55, 325, 14, 95], [85, 300, 14, 100], [130, 290, 14, 95], [190, 285, 13, 100], [250, 282, 13, 100], [300, 285, 12, 85], [350, 290, 11, 60],
-  [400, 292, 10, 45], [460, 290, 9, 35], [520, 285, 9, 40], [570, 282, 8, 30], [620, 282, 7, 18], [680, 282, 6, 12], [760, 280, 5, 8],
-  [850, 277, 5, 8], [930, 275, 6, 12], [990, 270, 8, 22], [1040, 262, 9, 35], [1090, 258, 11, 50], [1140, 255, 13, 70], [1190, 258, 13, 65],
-  [1240, 262, 14, 85], [1290, 272, 16, 150], [1340, 282, 17, 170], [1390, 295, 16, 120], [1440, 305, 19, 200], [1490, 315, 20, 270],
-  [1540, 322, 20, 240], [1590, 330, 22, 330], [1640, 338, 21, 280], [1700, 346, 21, 260],
+/** Left band: a waveform running diagonally from the left edge up towards the card. */
+const LEFT: Key[] = [
+  [85, 595, 20, 125], [130, 592, 19, 107], [158, 590, 18, 150], [183, 588, 18, 193], [217, 580, 17, 225], [243, 570, 17, 240], [275, 558, 15, 218],
+  [302, 545, 13, 177], [327, 530, 13, 145], [347, 497, 12, 157], [370, 482, 13, 164], [393, 466, 12, 166], [417, 455, 12, 139], [440, 446, 11, 116],
+  [460, 440, 10, 95], [480, 435, 10, 75], [500, 430, 10, 55], [520, 425, 10, 45], [540, 420, 10, 60], [560, 415, 10, 75],
+];
+/** Right band: starts low beside the card and rises to tall peaks at the upper right. */
+const RIGHT: Key[] = [
+  [1100, 395, 10, 80], [1130, 395, 10, 95], [1155, 390, 10, 80], [1175, 390, 10, 60], [1200, 388, 10, 53], [1220, 385, 10, 63], [1247, 385, 12, 90],
+  [1272, 372, 12, 107], [1297, 352, 13, 122], [1325, 335, 13, 125], [1352, 330, 13, 110], [1377, 345, 12, 105], [1400, 350, 11, 105], [1425, 375, 14, 170],
+  [1450, 390, 15, 230], [1480, 385, 15, 263], [1510, 375, 15, 290], [1543, 335, 15, 275], [1575, 300, 15, 270], [1610, 280, 15, 218], [1645, 268, 15, 170],
+  [1675, 260, 15, 120],
 ];
 /** Royal blue, crystal blue, turquoise and aqua glass. */
 const FAMILIES = [
@@ -62,34 +65,14 @@ const CAP_LENGTH = 18; // capsule body length for radius 1; tall enough for the 
 
 interface Item { family: number; key: Key; along: number; seed: number }
 
-function lerpKey(a: Key, b: Key, t: number): Key { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; }
-
-/** Walks the wave polyline and drops a cylinder every ~2 diameters, so small ones sit close together like the reference. */
-function spaced(keys: Key[], gap: number): Key[] {
-  const out: Key[] = [];
-  const seg = keys.slice(1).map((k, i) => Math.hypot(k[0] - keys[i]![0], k[1] - keys[i]![1]));
-  let i = 0, into = 0;
-  while (i < seg.length) {
-    const k = lerpKey(keys[i]!, keys[i + 1]!, into / seg[i]!);
-    out.push(k);
-    let step = k[2] * gap;
-    while (i < seg.length && into + step > seg[i]!) { step -= seg[i]! - into; into = 0; i++; }
-    into += step;
-  }
-  return out;
-}
-
-function buildItems(low: boolean): Item[] {
+/** 0 royal blue, 1 crystal blue, 2 turquoise, 3 aqua: teal-green to blue on the left, blue and cyan on the right. */
+const FRONT_FAMILIES = [2, 0, 1, 0, 3, 3, 2, 3];
+function buildItems(): Item[] {
   const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-  const wave = spaced(WAVE, low ? 2.7 : 2.15);
   const items: Item[] = [];
-  ROW.forEach((key, i) => items.push({ key, family: [0, 2, 3, 0, 2, 3, 0, 2, 3, 0, 2, 3, 0][i]!, along: i * 90, seed: hash(i + 1) }));
-  let along = 0;
-  wave.forEach((k, i) => {
-    // An audio texture on top of the envelope: neighbouring cylinders differ, like a real waveform.
-    const texture = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(i * 1.7) * Math.cos(i * 0.53));
-    items.push({ key: [k[0], k[1], k[2], k[3] * texture], family: (i * 7 + Math.floor(i / 3)) % 4, along: (along += k[2] * 2.2), seed: hash(i + 101) });
-  });
+  FRONT.forEach((key, i) => items.push({ key, family: FRONT_FAMILIES[i]!, along: key[0], seed: hash(i + 1) }));
+  LEFT.forEach((key, i) => items.push({ key, family: [2, 2, 3, 1, 0, 0, 1][i % 7]!, along: key[0], seed: hash(i + 31) }));
+  RIGHT.forEach((key, i) => items.push({ key, family: [3, 1, 2, 1, 0, 1, 3, 0][i % 8]!, along: key[0], seed: hash(i + 71) }));
   return items;
 }
 
@@ -137,7 +120,7 @@ export default function CrystalWave({ paused, onReady, onFail }: CrystalWaveProp
     const floorGeo = new THREE.PlaneGeometry(200, 200);
     const floorMat = new THREE.MeshBasicMaterial({ color: PEARL, toneMapped: false });
     const floor = new THREE.Mesh(floorGeo, floorMat); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-    const shadowMat = new THREE.ShadowMaterial({ color: new THREE.Color('#1e4fd6'), opacity: low ? 0.1 : 0.13, transparent: true });
+    const shadowMat = new THREE.ShadowMaterial({ color: new THREE.Color('#1e4fd6'), opacity: low ? 0.07 : 0.09, transparent: true });
     const shadowPlane = new THREE.Mesh(floorGeo, shadowMat); shadowPlane.rotation.x = -Math.PI / 2; shadowPlane.position.y = 0.002; shadowPlane.receiveShadow = true; scene.add(shadowPlane);
 
     // Low sun from the back left: long shadows fall towards the lower right, as in the reference.
@@ -156,7 +139,7 @@ export default function CrystalWave({ paused, onReady, onFail }: CrystalWaveProp
       ? new THREE.MeshPhysicalMaterial({ color: f.tint, transparent: true, opacity: 0.42, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.4, depthWrite: true })
       : new THREE.MeshPhysicalMaterial({ color: f.tint, transmission: 1, thickness: 0.32, ior: 1.45, roughness: 0.03, metalness: 0, attenuationColor: new THREE.Color(f.attenuation), attenuationDistance: f.distance, clearcoat: 1, clearcoatRoughness: 0.02, dispersion: 0.25, specularIntensity: 1, envMapIntensity: 1.25 }));
 
-    const items = buildItems(low);
+    const items = buildItems();
     const byFamily = FAMILIES.map((_, f) => items.filter((it) => it.family === f));
     const meshes = byFamily.map((list, f) => {
       const m = new THREE.InstancedMesh(geometry, materials[f]!, list.length);
