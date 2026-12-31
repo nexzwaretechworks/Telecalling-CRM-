@@ -55,13 +55,15 @@ export default function Login() {
   };
 
   return (
-    <main style={light} className="nx-login relative isolate flex min-h-dvh flex-col items-center justify-center overflow-x-hidden bg-[#F8FAFC] px-4 py-10 text-[#0F172A] sm:py-12">
+    <main style={light} className="nx-login relative isolate flex min-h-dvh flex-col items-center justify-center overflow-x-hidden bg-[#F8FAFC] px-4 pt-16 pb-10 text-[#0F172A] sm:py-12">
       <CrystalBackground />
       <div className="nx-login-fade relative z-10 w-full max-w-[460px]">
         {/* A soft white halo behind the column keeps the footer text readable where the cylinders pass underneath. */}
         <div aria-hidden className="pointer-events-none absolute -inset-x-20 -top-12 -bottom-32 -z-10 bg-[radial-gradient(closest-side,rgba(248,250,252,0.94)_62%,rgba(248,250,252,0))]" />
-        <div className="mb-7 flex justify-center sm:mb-8">
-          <AppLogo logo={brand.logo} productName={brand.productName} height={46} theme="light" />
+        {/* Larger logo on wider screens; the phone size still fits a 320px-wide screen. */}
+        <div className="mb-6 flex justify-center sm:mb-8">
+          <AppLogo logo={brand.logo} productName={brand.productName} height={50} theme="light" className="sm:hidden" />
+          <AppLogo logo={brand.logo} productName={brand.productName} height={68} theme="light" className="hidden sm:inline-flex" />
         </div>
         <div className="nx-login-rise rounded-[20px] border border-[#E2E8F0]/80 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_28px_-10px_rgba(15,23,42,0.12),0_30px_70px_-24px_rgba(37,99,235,0.20)] sm:p-9">
           {forgot ? <>
